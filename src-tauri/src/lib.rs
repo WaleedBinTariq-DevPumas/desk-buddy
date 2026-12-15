@@ -1,0 +1,79 @@
+//! Desk Buddy — native side.
+//!
+//! The stage is a transparent, always-on-top window covering the screen's
+//! work area. Mouse clicks normally pass straight through it. A watcher thread
+//! follows the cursor and turns clicks back on only while the cursor is over a
+//! buddy (or a buddy is being dragged), so you can grab buddies without the
+//! overlay ever blocking your desktop.
+
+mod cursor;
+mod cutout;
+mod store;
+mod studio;
+mod tray;
+mod windows;
+
+use cursor::{HitState, SharedHits};
+use std::sync::{Arc, Mutex};
+use tauri::Manager;
+
+#[tauri::command]
+fn set_hit_rects(state: tauri::State<SharedHits>, rects: Vec<cursor::Rect>) {
+    state.lock().unwrap().rects = rects;
+}
+
+#[tauri::command]
+fn set_dragging(state: tauri::State<SharedHits>, dragging: bool) {
+    state.lock().unwrap().dragging = dragging;
+}
+
+/// Lets the web side print to the terminal (handy for debugging the Studio).
+#[tauri::command]
+fn log(message: String) {
+    println!("[web] {message}");
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    let hits: SharedHits = Arc::new(Mutex::new(HitState::default()));
+
+    tauri::Builder::default()
+        .manage(hits.clone())
+        .invoke_handler(tauri::generate_handler![
+            log,
+            set_hit_rects,
+            set_dragging,
+            windows::get_windows,
+            store::save_pet,
+            store::list_pets,
+            store::delete_pet,
+            studio::open_studio,
+            cutout::remove_background
+        ])
+        .setup(move |app| {
+            // Menu bar app: no Dock icon.
+            #[cfg(target_os = "macos")]
+            app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+
+            let stage = app
+                .get_webview_window("stage")
+                .expect("stage window is defined in tauri.conf.json");
+
+            // Cover the work area (screen minus menu bar and Dock), so the
+            // bottom of the window is the top of the Dock: a natural floor.
+            if let Some(monitor) = stage.primary_monitor()? {
+                let area = monitor.work_area();
+                stage.set_position(area.position)?;
+                stage.set_size(area.size)?;
+            }
+            stage.set_ignore_cursor_events(true)?;
+            stage.show()?;
+
+            tray::build(app.handle())?;
+            cursor::spawn_watcher(app.handle().clone(), hits.clone());
+            windows::spawn_watcher(app.handle().clone());
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running Desk Buddy");
+}

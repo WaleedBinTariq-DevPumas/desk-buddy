@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Desk Buddy Studio</title>
+    <link rel="stylesheet" href="/src/studio/studio.css" />
+    <script type="module" src="/src/studio/main.ts"></script>
+  </head>
+  <body>
+    <main class="studio">
+      <section class="maker">
+        <div class="preview" id="drop">
+          <canvas id="preview" hidden></canvas>
+          <div class="empty" id="empty">
+            <div class="empty-icon">🐾</div>
+            <p><strong>Drop a photo here</strong></p>
+            <p class="muted">Your pet, a plant, a mug, anything.<br />Or <button class="link" id="browse" type="button">choose a file</button></p>
+          </div>
+          <div class="status" id="status" hidden>
+            <span id="status-text"></span>
+            <div class="bar"><div id="status-bar"></div></div>
+          </div>
+          <input type="file" id="file" accept="image/*,.heic,.heif" hidden />
+        </div>
+
+        <form class="controls" id="form">
+          <label class="field">
+            <span>Name</span>
+            <input id="name" maxlength="24" placeholder="Pickle" autocomplete="off" />
+          </label>
+
+          <div class="field">
+            <span>Personality</span>
+            <div class="chips" id="personality">
+              <button type="button" data-p="sleepy">😴 Sleepy</button>
+              <button type="button" data-p="chill" class="on">😌 Chill</button>
+              <button type="button" data-p="playful">😸 Playful</button>
+              <button type="button" data-p="hyper">⚡ Hyper</button>
+            </div>
+          </div>
+
+          <label class="field">
+            <span>Size <em id="size-value">90 px</em></span>
+            <input type="range" id="size" min="50" max="200" value="90" />
+          </label>
+
+          <div class="toggles">
+            <label><input type="checkbox" id="remove-bg" checked /> Remove background</label>
+            <label><input type="checkbox" id="sticker" checked /> Sticker outline</label>
+            <button type="button" class="ghost" id="flip">⇋ Flip direction</button>
+          </div>
+
+          <button type="submit" class="primary" id="release" disabled>Release buddy</button>
+          <p class="error" id="error" hidden></p>
+        </form>
+      </section>
+
+      <section class="gallery">
+        <h2>Your buddies</h2>
+        <div class="grid" id="grid"></div>
+        <p class="muted" id="grid-empty">Buddies you make show up here.</p>
+      </section>
+    </main>
+  </body>
+</html>

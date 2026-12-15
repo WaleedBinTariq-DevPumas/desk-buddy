@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="200" viewBox="0 0 240 200">
+  <g stroke="#3b2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+    <!-- tail -->
+    <path d="M42 128 C 8 118, 4 72, 30 52" fill="none" stroke="#3b2a1e" stroke-width="22"/>
+    <path d="M42 128 C 8 118, 4 72, 30 52" fill="none" stroke="#f0a35b" stroke-width="10"/>
+    <!-- legs -->
+    <rect x="52" y="150" width="22" height="44" rx="10" fill="#e8964a"/>
+    <rect x="80" y="150" width="22" height="44" rx="10" fill="#f0a35b"/>
+    <rect x="122" y="150" width="22" height="44" rx="10" fill="#e8964a"/>
+    <rect x="148" y="150" width="22" height="44" rx="10" fill="#f0a35b"/>
+    <!-- body -->
+    <ellipse cx="108" cy="134" rx="74" ry="44" fill="#f0a35b"/>
+    <path d="M90 94 q 6 18 0 34 M112 92 q 6 20 0 38 M134 96 q 5 16 0 30" fill="none" stroke="#c9742e" stroke-width="6"/>
+    <!-- ears -->
+    <path d="M140 62 L146 16 L172 46 Z" fill="#f0a35b"/>
+    <path d="M182 46 L208 18 L212 66 Z" fill="#f0a35b"/>
+    <!-- head -->
+    <circle cx="176" cy="88" r="48" fill="#f0a35b"/>
+  </g>
+  <!-- inner ears -->
+  <path d="M148 52 L150 28 L164 46 Z" fill="#f7b7a3"/>
+  <path d="M190 46 L204 30 L206 58 Z" fill="#f7b7a3"/>
+  <!-- face -->
+  <ellipse cx="162" cy="86" rx="6" ry="8" fill="#2a1d14"/>
+  <ellipse cx="196" cy="86" rx="6" ry="8" fill="#2a1d14"/>
+  <circle cx="164" cy="83" r="2.2" fill="#fff"/>
+  <circle cx="198" cy="83" r="2.2" fill="#fff"/>
+  <ellipse cx="150" cy="104" rx="9" ry="5" fill="#f28c8c" opacity="0.6"/>
+  <ellipse cx="208" cy="104" rx="9" ry="5" fill="#f28c8c" opacity="0.6"/>
+  <path d="M174 99 L186 99 L180 106 Z" fill="#e0707a"/>
+  <path d="M180 106 q -6 8 -12 3 M180 106 q 6 8 12 3" fill="none" stroke="#3b2a1e" stroke-width="3" stroke-linecap="round"/>
+</svg>

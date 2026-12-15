@@ -187,6 +187,7 @@ listen<StoredPet>(EV_RELEASE, (e) => release(e.payload));
 listen<string>(EV_SEND_HOME, (e) => sendHome(e.payload));
 listen<string>(EV_DELETED, (e) => sendHome(e.payload));
 listen(EV_WHO_IS_OUT, () => announce());
+listen("wake-all", () => pets.forEach((p) => p.wake()));
 listen("clear-buddies", () => {
   pets.length = 0;
   announce();

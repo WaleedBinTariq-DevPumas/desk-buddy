@@ -38,7 +38,12 @@ pub fn run() {
     let hits: SharedHits = Arc::new(Mutex::new(HitState::default()));
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            None,
+        ))
         .manage(hits.clone())
+        .on_window_event(studio::on_window_event)
         .invoke_handler(tauri::generate_handler![
             log,
             set_hit_rects,
@@ -69,6 +74,8 @@ pub fn run() {
             stage.set_ignore_cursor_events(true)?;
             stage.show()?;
 
+            // App menu (Edit, Window): gives the Studio ⌘C/⌘V/⌘A/⌘W.
+            app.set_menu(tauri::menu::Menu::default(app.handle())?)?;
             tray::build(app.handle())?;
             cursor::spawn_watcher(app.handle().clone(), hits.clone());
             windows::spawn_watcher(app.handle().clone());

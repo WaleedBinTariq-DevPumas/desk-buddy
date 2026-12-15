@@ -156,6 +156,15 @@ export class Pet {
     }
   }
 
+  /** Startled awake: a little jump, then carry on. */
+  wake() {
+    if (this.mood !== "sleep" && this.mood !== "sit") return;
+    this.emit("!", 24, "#f08a4b", 0, -120, 0.9);
+    this.vy = -520;
+    this.onGround = false;
+    this.setMood("fall");
+  }
+
   // ── Simulation ───────────────────────────────────────────────────────────
 
   update(dt: number, world: World) {

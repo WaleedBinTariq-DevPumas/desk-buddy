@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb26b"/>
+      <stop offset="1" stop-color="#ee7a3a"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="#000" flood-opacity="0.25"/>
+    </filter>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#9a3d0c" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <!-- macOS icon grid: 824x824 rounded square, centred -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)" filter="url(#shadow)"/>
+  <g fill="#fff" filter="url(#soft)">
+    <ellipse cx="512" cy="610" rx="168" ry="142"/>
+    <ellipse cx="292" cy="430" rx="70" ry="88" transform="rotate(-18 292 430)"/>
+    <ellipse cx="420" cy="300" rx="74" ry="96" transform="rotate(-6 420 300)"/>
+    <ellipse cx="604" cy="300" rx="74" ry="96" transform="rotate(6 604 300)"/>
+    <ellipse cx="732" cy="430" rx="70" ry="88" transform="rotate(18 732 430)"/>
+  </g>
+</svg>

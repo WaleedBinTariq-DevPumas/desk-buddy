@@ -1,0 +1,37 @@
+name: Release
+
+# Push a tag like v0.1.0 to build the app and open a draft release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  macos:
+    runs-on: macos-latest # Apple Silicon
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - run: npm ci
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: Desk Buddy ${{ github.ref_name }}
+          releaseDraft: true
+          releaseBody: |
+            Download **Desk_Buddy_*_aarch64.dmg** below (Macs with Apple Silicon, macOS 13+).
+
+            The app isn't signed by Apple yet. On first launch macOS will block it:
+            open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+            See the [README](https://github.com/${{ github.repository }}#install) for details.

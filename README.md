@@ -1,45 +1,96 @@
-# Desk Buddy
+<p align="center">
+  <img src="assets/icon.svg" width="128" alt="Desk Buddy icon" />
+</p>
 
-Upload anything — your cat, your dog, a plant, a coffee mug — and it comes alive on your desktop.
+<h1 align="center">Desk Buddy</h1>
 
-It walks along your screen, naps, hops around, and you can pick it up and throw it.
-Everything runs on your own computer: no accounts, no servers, your photos never leave your machine.
+<p align="center">
+  Turn any photo into a little buddy that lives on your desktop.<br />
+  Your cat, your dog, a plant, a coffee mug: it walks, naps, climbs your windows, and you can throw it around.
+</p>
 
-> **Status:** early development (macOS first). Make a buddy from any photo in the Studio;
-> it walks, naps, climbs onto your windows and can be thrown around. See [PLAN.md](PLAN.md).
+<p align="center">
+  <a href="https://github.com/WaleedBinTariq-DevPumas/desk-buddy/releases/latest"><b>Download for Mac</b></a>
+  ·
+  <a href="#how-it-works">How it works</a>
+  ·
+  <a href="CONTRIBUTING.md">Contribute</a>
+</p>
 
-## Run it from source
+<!-- TODO: demo GIF here -->
 
-You need [Node.js](https://nodejs.org) 20+ and [Rust](https://rustup.rs).
-On macOS you also need the Xcode command line tools (`xcode-select --install`).
+## Features
 
-```sh
-git clone <this repo>
-cd desk-buddy
-npm install
-npm run tauri dev
-```
+- **Any photo becomes a buddy.** The background is removed automatically, on your computer.
+- **It feels alive.** Buddies walk, sit, nap (with little Zzz), hop around and squash when they land.
+- **It lives on your windows.** Buddies jump onto the tops of open windows, ride along when you move them, and fall when you close them.
+- **Pick it up and throw it.** Click to pet it, drag to carry it, let go mid-swing to throw it.
+- **Stays out of your way.** Clicks pass straight through to your apps everywhere except the buddy itself.
+- **Private.** No account, no servers. Your photos never leave your Mac.
 
-A Desk Buddy icon appears in the menu bar (or system tray). Choose **New buddy…** to open the
-Studio, drop in a photo, and release it. The first time, the background-removal model
-(BiRefNet-lite, ~115 MB) downloads once from Hugging Face; after that everything works offline.
+## Install
 
-- **Click** a buddy to pet it.
-- **Drag** it to pick it up; let go mid-swing to throw it.
-- Everywhere else, your desktop works as normal: clicks pass straight through.
+1. Download the latest **`.dmg`** from [Releases](https://github.com/WaleedBinTariq-DevPumas/desk-buddy/releases/latest).
+   Currently for Macs with Apple Silicon (M1 or newer), macOS 13 or later.
+2. Open it and drag **Desk Buddy** into **Applications**.
+3. **First launch:** Desk Buddy isn't signed by Apple yet, so macOS will block it the first time.
+   Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to Desk Buddy.
+   You only need to do this once.
+
+## Use it
+
+Desk Buddy lives in the menu bar (the paw icon).
+
+- **New Buddy…** opens the Studio. Drop in a photo (PNG, JPEG or HEIC), choose a name, a personality and a size, then click **Release buddy**.
+  The first time, the background-removal model (about 224 MB) downloads once. After that everything works offline.
+- **Wake Everyone Up**, **Hide Buddies** and **Send Buddies Home** do what they say.
+- **Start at Login** brings your buddies back every time you turn on your Mac.
+
+Your buddies are saved as plain files in `~/Library/Application Support/app.deskbuddy/pets/`,
+one folder each with `pet.png` and `pet.json`, so they're easy to back up or share.
 
 ## How it works
 
-- A transparent, always-on-top window covers the screen and ignores the mouse.
-- The native side (Rust, `src-tauri/src/cursor.rs`) watches the cursor and only turns
-  clicks on while it's over a buddy.
-- Each buddy (`src/stage/pet.ts`) is a single image animated in code: a mood machine
-  (idle, walk, sit, sleep, jump), gravity, and squash-and-stretch. That's why any image works.
+Desk Buddy is a [Tauri](https://tauri.app) app: a small Rust core with a web front end.
 
-Saved buddies are plain files in the app data folder
-(`~/Library/Application Support/app.deskbuddy/pets/` on macOS): one folder per buddy with
-`pet.png` and `pet.json`.
+- **The stage** is a transparent, always-on-top window covering the screen. It ignores the mouse,
+  except while the cursor is over a buddy (`src-tauri/src/cursor.rs`).
+- **Window tops become floors.** The app reads where other windows are (`src-tauri/src/windows.rs`)
+  and turns their visible top edges into platforms (`src/stage/world.ts`).
+- **Buddies** (`src/stage/pet.ts`) are a single image animated in code: a mood machine
+  (idle, walk, sit, sleep, jump), gravity, aimed jumps, and squash-and-stretch. That's why any picture works.
+- **Background removal** (`src-tauri/src/cutout.rs`) runs [BiRefNet-lite](https://github.com/ZhengPeng7/BiRefNet)
+  with [ONNX Runtime](https://onnxruntime.ai) on your CPU.
+
+## Build from source
+
+You need [Node.js](https://nodejs.org) 20+, [Rust](https://rustup.rs), and on macOS the Xcode command line tools
+(`xcode-select --install`).
+
+```sh
+git clone https://github.com/WaleedBinTariq-DevPumas/desk-buddy.git
+cd desk-buddy
+npm install
+npm run tauri dev     # run in development
+npm run tauri build   # build the .app and .dmg
+```
+
+## Roadmap
+
+- [ ] Windows support
+- [ ] Buddies on every monitor
+- [ ] Share buddies with friends (import / export)
+- [ ] Pixel-art sprite sheets for frame-by-frame animation
+
+Ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Credits
+
+- [BiRefNet](https://github.com/ZhengPeng7/BiRefNet) by Peng Zheng et al. (MIT), via the
+  [ONNX export](https://huggingface.co/onnx-community/BiRefNet_lite-ONNX) by onnx-community
+- [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT) and the [`ort`](https://github.com/pykeio/ort) Rust bindings (MIT / Apache-2.0)
+- [Tauri](https://tauri.app) (MIT / Apache-2.0)
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Free to use, change and share.

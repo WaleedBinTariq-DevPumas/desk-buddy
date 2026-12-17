@@ -132,7 +132,7 @@ function keyBackground(src: HTMLCanvasElement, shadows = true): HTMLCanvasElemen
     const t = dist[i];
     let a = 255;
     if (bgMask[i]) a = t <= NEAR || tinted[i] ? 0 : Math.round(((t - NEAR) / (FAR - NEAR)) * 255);
-    else if (t < NEAR * 0.6) a = 0; // an enclosed pocket of background
+    else if (t < NEAR * 0.6 || (tinted[i] && t < FAR)) a = 0; // an enclosed pocket of background
     if (a < 255 && a > 0) {
       // Take the background tint back out of soft edge pixels.
       const k = a / 255;
@@ -142,8 +142,48 @@ function keyBackground(src: HTMLCanvasElement, shadows = true): HTMLCanvasElemen
     }
     d[i * 4 + 3] = Math.min(d[i * 4 + 3], a);
   }
+
+  // Spill: a coloured background tints the drawing's outer few pixels. Near
+  // the edge only (green eyes stay green), cap the background's strongest
+  // channel at the level of the other two.
+  if (tintLen > 25) {
+    const c = tr >= tg && tr >= tb ? 0 : tg >= tb ? 1 : 2;
+    const band = edgeBand(d, w, h, 3);
+    for (let i = 0; i < w * h; i++) {
+      if (!band[i]) continue;
+      // Darker bits of background colour stuck to the edge (between paws) go too.
+      const m = (d[i * 4] + d[i * 4 + 1] + d[i * 4 + 2]) / 3;
+      const pr = d[i * 4] - m, pg = d[i * 4 + 1] - m, pb = d[i * 4 + 2] - m;
+      const len = Math.hypot(pr, pg, pb);
+      if (len > tintLen * 0.15 && (pr * tr + pg * tg + pb * tb) / (len * tintLen) > 0.93) {
+        d[i * 4 + 3] = 0;
+        continue;
+      }
+      const cap = Math.max(d[i * 4 + ((c + 1) % 3)], d[i * 4 + ((c + 2) % 3)]);
+      if (d[i * 4 + c] > cap) d[i * 4 + c] = cap;
+    }
+  }
   ctx.putImageData(img, 0, 0);
   return out;
+}
+
+/** Visible pixels within `r` px of a see-through one. */
+function edgeBand(d: Uint8ClampedArray, w: number, h: number, r: number): Uint8Array {
+  let near = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) near[i] = d[i * 4 + 3] < 128 ? 1 : 0;
+  for (let pass = 0; pass < r; pass++) {
+    const next = near.slice();
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (near[i]) continue;
+        if ((x > 0 && near[i - 1]) || (x < w - 1 && near[i + 1]) || (y > 0 && near[i - w]) || (y < h - 1 && near[i + w])) next[i] = 1;
+      }
+    }
+    near = next;
+  }
+  for (let i = 0; i < w * h; i++) if (d[i * 4 + 3] === 0) near[i] = 0;
+  return near;
 }
 
 const clampByte = (v: number) => (v < 0 ? 0 : v > 255 ? 255 : Math.round(v));

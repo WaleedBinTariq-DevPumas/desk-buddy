@@ -109,7 +109,7 @@ button, input { font: inherit; color: inherit; }
   transition: border-color 0.15s;
 }
 .preview.over { border-color: var(--accent); }
-.preview > canvas { max-width: 80%; max-height: 300px; transition: transform 0.2s; }
+.preview > canvas { width: auto; max-width: 90%; object-fit: contain; transition: transform 0.2s; }
 .preview > canvas.flipped { transform: scaleX(-1); }
 
 .anims {
@@ -195,7 +195,7 @@ input[type="range"] { accent-color: var(--accent); }
 .gallery h2 { font-size: 15px; margin: 0 0 10px; }
 .grid { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; }
 .card {
-  flex: 0 0 120px;
+  flex: 0 0 140px;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -204,8 +204,14 @@ input[type="range"] { accent-color: var(--accent); }
   font-size: 13px;
 }
 .card img { width: 100%; height: 70px; object-fit: contain; }
-.card .name { font-weight: 600; margin: 4px 0 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .name { font-weight: 600; margin: 4px 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card .where { font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+.card .where::before { content: "●"; margin-right: 4px; font-size: 8px; vertical-align: 1px; }
+.card .where.out { color: var(--accent); }
 .card .actions { display: flex; gap: 4px; }
-.card button { flex: 1; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: none; cursor: pointer; font-size: 12px; }
-.card button.out { border-color: var(--accent); color: var(--accent); }
-.card button.delete:hover { color: var(--danger); border-color: var(--danger); }
+.card button { height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: none; cursor: pointer; font-size: 12px; white-space: nowrap; }
+.card .toggle { flex: 1; }
+.card .toggle.out { border-color: var(--accent); color: var(--accent); }
+.card .delete { flex: 0 0 28px; padding: 0; color: var(--muted); }
+.card .delete:hover, .card.confirming .delete { color: var(--danger); border-color: var(--danger); }
+.card.confirming .toggle { color: var(--danger); border-color: transparent; pointer-events: none; }

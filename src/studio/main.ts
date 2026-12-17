@@ -154,8 +154,18 @@ animBar.addEventListener("click", (e) => {
   if (btn) play(btn.dataset.anim as AnimName);
 });
 
+/** Show the buddy at the size it will be on the desk, so the Size slider visibly works. */
+function sizePreview() {
+  const size = Number(sizeInput.value);
+  // With frames, `size` is the body's height; a photo buddy is the whole image.
+  const h = sprite ? (sprite.info.frameHeight * size) / sprite.info.bodyHeight : size;
+  const css = `${Math.round(h)}px`;
+  if (preview.style.height !== css) preview.style.height = css;
+}
+
 function animate(now: number) {
   requestAnimationFrame(animate);
+  sizePreview();
   if (!sprite) return;
   const { sheet, info } = sprite;
   const time = (now - playStart) / 1000;
@@ -567,10 +577,16 @@ function card(pet: StoredPet): HTMLElement {
   name.className = "name";
   name.textContent = pet.meta.name;
 
+  const isOut = out.has(pet.id);
+  const where = document.createElement("div");
+  where.className = "where";
+  where.classList.toggle("out", isOut);
+  where.textContent = isOut ? "On your desk" : "At home";
+
   const actions = document.createElement("div");
   actions.className = "actions";
   const toggle = document.createElement("button");
-  const isOut = out.has(pet.id);
+  toggle.className = "toggle";
   toggle.textContent = isOut ? "Call home" : "Release";
   toggle.classList.toggle("out", isOut);
   toggle.addEventListener("click", () =>
@@ -578,14 +594,23 @@ function card(pet: StoredPet): HTMLElement {
   );
   const del = document.createElement("button");
   del.className = "delete";
-  del.textContent = "Delete";
+  del.textContent = "🗑";
+  del.title = "Delete";
+  del.setAttribute("aria-label", `Delete ${pet.meta.name}`);
   del.addEventListener("click", async () => {
+    // Two clicks: the first turns the main button into a confirmation.
     if (del.dataset.confirm !== "1") {
       del.dataset.confirm = "1";
-      del.textContent = "Sure?";
+      el.classList.add("confirming");
+      toggle.textContent = "Delete?";
+      del.textContent = "✓";
+      del.title = "Yes, delete";
       setTimeout(() => {
         del.dataset.confirm = "";
-        del.textContent = "Delete";
+        el.classList.remove("confirming");
+        toggle.textContent = out.has(pet.id) ? "Call home" : "Release";
+        del.textContent = "🗑";
+        del.title = "Delete";
       }, 2500);
       return;
     }
@@ -595,7 +620,7 @@ function card(pet: StoredPet): HTMLElement {
     await refreshGallery();
   });
   actions.append(toggle, del);
-  el.append(img, name, actions);
+  el.append(img, name, where, actions);
   return el;
 }
 

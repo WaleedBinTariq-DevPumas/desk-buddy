@@ -1,5 +1,7 @@
 // Shared between the Studio and the stage. Mirrors `src-tauri/src/store.rs`.
 
+import type { SpriteInfo } from "./sprites";
+
 export interface PetMeta {
   name: string;
   /** On-screen height in px. */
@@ -9,6 +11,8 @@ export interface PetMeta {
   speed: number;
   /** 1 if the image faces right, -1 if it faces left. */
   facing: 1 | -1;
+  /** Layout of sprites.png; missing for buddies made before sprite sheets. */
+  sprite?: SpriteInfo;
 }
 
 export interface StoredPet {
@@ -16,6 +20,8 @@ export interface StoredPet {
   meta: PetMeta;
   /** data:image/png;base64,... */
   image: string;
+  /** The sprite sheet (data URL), if any. */
+  sprites?: string;
 }
 
 export type PresetName = "sleepy" | "chill" | "playful" | "hyper";
@@ -31,5 +37,6 @@ export const PRESETS: Record<PresetName, Pick<PetMeta, "energy" | "sleepiness" |
 export const EV_RELEASE = "release-pet"; // studio -> stage: StoredPet
 export const EV_SEND_HOME = "send-home"; // studio -> stage: pet id
 export const EV_DELETED = "pet-deleted"; // studio -> stage: pet id
+export const EV_UPDATED = "pet-updated"; // studio -> stage: StoredPet with new settings
 export const EV_WHO_IS_OUT = "who-is-out"; // studio -> stage
 export const EV_OUT = "pets-out"; // stage -> studio: pet ids on screen

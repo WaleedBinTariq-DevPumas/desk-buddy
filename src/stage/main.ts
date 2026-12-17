@@ -5,7 +5,8 @@ import { emitTo, listen } from "@tauri-apps/api/event";
 import { Pet, type Personality } from "./pet";
 import { platformsFrom, type WindowRect, type World } from "./world";
 import placeholderUrl from "../assets/placeholder-cat.svg";
-import { EV_DELETED, EV_OUT, EV_RELEASE, EV_SEND_HOME, EV_WHO_IS_OUT, type StoredPet } from "../shared/pets";
+import type { Sprite } from "../shared/sprites";
+import { EV_DELETED, EV_UPDATED, EV_OUT, EV_RELEASE, EV_SEND_HOME, EV_WHO_IS_OUT, type StoredPet } from "../shared/pets";
 
 const canvas = document.getElementById("stage") as HTMLCanvasElement;
 const ctx = canvas.getContext("2d")!;
@@ -61,14 +62,27 @@ function dropIn(pet: Pet) {
   announce();
 }
 
-async function release(stored: StoredPet) {
+/** Bring a buddy out, dropping in from the top, or at `at` (its feet). */
+async function release(stored: StoredPet, at?: { x: number; y: number }) {
   if (pets.some((p) => p.petId === stored.id)) return; // already out
   const img = await loadImage(stored.image);
   const { meta } = stored;
-  const aspect = img.naturalWidth / img.naturalHeight;
+  // Buddies made from an AI sprite sheet play its frames; photo buddies are animated in code.
+  let sprite: Sprite | undefined;
+  if (stored.sprites && meta.sprite) sprite = { image: await loadImage(stored.sprites), info: meta.sprite };
+  const aspect = sprite ? sprite.info.bodyWidth / sprite.info.bodyHeight : img.naturalWidth / img.naturalHeight;
   const personality: Personality = { energy: meta.energy, sleepiness: meta.sleepiness, speed: meta.speed };
-  const x = rand(meta.size, world.width - meta.size);
-  dropIn(new Pet(stored.id, img, aspect, meta.size, personality, x, meta.size, meta.facing));
+  const x = at?.x ?? rand(meta.size, world.width - meta.size);
+  dropIn(new Pet(stored.id, img, aspect, meta.size, personality, x, at?.y ?? meta.size, meta.facing, sprite));
+}
+
+/** New settings for a buddy: if it's out, swap it for the new one right where it stands. */
+async function update(stored: StoredPet) {
+  const old = pets.find((p) => p.petId === stored.id);
+  if (!old) return;
+  const at = { x: old.x, y: old.y };
+  sendHome(stored.id);
+  await release(stored, at);
 }
 
 function sendHome(id: string) {
@@ -186,6 +200,7 @@ setInterval(syncHitRects, 40);
 listen<StoredPet>(EV_RELEASE, (e) => release(e.payload));
 listen<string>(EV_SEND_HOME, (e) => sendHome(e.payload));
 listen<string>(EV_DELETED, (e) => sendHome(e.payload));
+listen<StoredPet>(EV_UPDATED, (e) => update(e.payload));
 listen(EV_WHO_IS_OUT, () => announce());
 listen("wake-all", () => pets.forEach((p) => p.wake()));
 listen("clear-buddies", () => {

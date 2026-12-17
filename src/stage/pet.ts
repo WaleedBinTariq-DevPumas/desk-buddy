@@ -14,6 +14,7 @@ export interface Personality {
 }
 
 import { GROUND_ID, ground, surfaces, type Platform, type World } from "./world";
+import { drawPick, frameAt, type AnimName, type FramePick, type Sprite } from "../shared/sprites";
 
 export interface Rect {
   x: number;
@@ -72,6 +73,8 @@ export class Pet {
   private walkOff = false;
 
   mood: Mood = "fall";
+  /** Seconds left of looking happy after being petted. */
+  private happyTime = 0;
   private moodTime = 0;
   private moodLength = 0;
   private jumped = false;
@@ -84,6 +87,8 @@ export class Pet {
   private squashTarget = 0;
   private tilt = 0;
   private clock = Math.random() * 10;
+  /** How far we've walked, in px: walk frames step with it, so feet don't slide. */
+  private walked = 0;
   private zzzTimer = 0;
   private particles: Particle[] = [];
 
@@ -98,6 +103,8 @@ export class Pet {
     y: number,
     /** 1 if the image faces right, -1 if it faces left. */
     private readonly facing: 1 | -1 = 1,
+    /** Frame-by-frame animation; without one, the image is animated in code. */
+    private readonly sprite?: Sprite,
   ) {
     this.height = size;
     this.width = size * imageAspect;
@@ -145,6 +152,7 @@ export class Pet {
 
   /** Clicked without dragging: hearts and a happy hop. */
   pet() {
+    this.happyTime = 2.5;
     for (let i = 0; i < 5; i++) {
       this.emit("♥", rand(16, 26), "#ff6b8b", rand(-60, 60), rand(-160, -90), 1.1);
     }
@@ -169,6 +177,7 @@ export class Pet {
 
   update(dt: number, world: World) {
     this.clock += dt;
+    this.happyTime = Math.max(0, this.happyTime - dt);
     this.moodTime += dt;
     this.squashTarget = 0;
 
@@ -262,6 +271,7 @@ export class Pet {
     switch (this.mood) {
       case "walk": {
         this.x += this.dir * this.personality.speed * dt;
+        this.walked += this.personality.speed * dt;
         const onWindow = support.id !== GROUND_ID;
         // On a window, walk until the centre reaches the edge; on the floor, the screen edge.
         const lo = onWindow ? Math.max(support.x1, half) : half;
@@ -413,6 +423,57 @@ export class Pet {
     this.particles = this.particles.filter((p) => p.life > 0);
   }
 
+  /** Walk position in frames: one full cycle per stride of about a body length. */
+  private walkStep(frames: number): number {
+    return this.walked / ((this.width * 1.1) / frames);
+  }
+
+  /** Which frames (and how far blended) fit what we're doing now. */
+  private currentFrame(): FramePick | null {
+    const { info } = this.sprite!;
+    const { animations } = info;
+    let name: AnimName = "idle";
+    let pinned: number | null = null; // hold one frame instead of playing
+    switch (this.mood) {
+      case "walk":
+      case "sit":
+      case "sleep":
+      case "idle":
+        name = this.mood;
+        break;
+      case "jump":
+        name = "jump";
+        pinned = 0; // crouching before take-off
+        break;
+      case "fall":
+        if (this.vy < 0) {
+          name = "jump";
+          pinned = 1;
+        } else name = "fall";
+        break;
+      case "dragged":
+        name = "drag";
+        break;
+    }
+    // Just petted and back on its feet: a happy wiggle, if the sheet has one.
+    if (this.happyTime > 0 && this.onGround && this.mood !== "dragged" && animations.happy) name = "happy";
+    const anim = animations[name];
+    if (pinned !== null && anim?.frames.length) {
+      const f = anim.frames[Math.min(pinned, anim.frames.length - 1)];
+      return { a: f, b: f, t: 0 };
+    }
+    if (name === "walk" && anim?.frames.length) return frameAt(info, name, 0, this.walkStep(anim.frames.length));
+    return frameAt(info, name, this.moodTime);
+  }
+
+  private drawFrame(ctx: CanvasRenderingContext2D) {
+    const { image, info } = this.sprite!;
+    const pick = this.currentFrame();
+    if (!pick) return;
+    const k = this.height / info.bodyHeight;
+    drawPick(ctx, image, info, pick, -info.anchorX * k, -info.anchorY * k, k);
+  }
+
   /** The highest surface at or below our feet. */
   private floorBelow(world: World): number {
     let y = world.groundY;
@@ -432,7 +493,15 @@ export class Pet {
     let baseX = 1;
     let baseY = 1;
 
-    switch (this.mood) {
+    if (this.sprite) {
+      // The frames do the moving; a little breathing and a step bob keep them alive.
+      if (this.mood === "idle" || this.mood === "sit" || this.mood === "sleep") {
+        breath = Math.sin(t * (this.mood === "sleep" ? 1.6 : 2.6)) * 0.012;
+      } else if (this.mood === "walk") {
+        const n = this.sprite.info.animations.walk?.frames.length ?? 4;
+        bob = -Math.abs(Math.sin(this.walkStep(n) * Math.PI)) * this.height * 0.025;
+      }
+    } else switch (this.mood) {
       case "idle":
         breath = Math.sin(t * 3) * 0.02;
         break;
@@ -472,7 +541,8 @@ export class Pet {
     ctx.translate(this.x, this.y + bob);
     ctx.rotate(this.tilt + wobble);
     ctx.scale(this.dir * this.facing * sx, sy);
-    ctx.drawImage(this.image, -this.width / 2, -this.height, this.width, this.height);
+    if (this.sprite) this.drawFrame(ctx);
+    else ctx.drawImage(this.image, -this.width / 2, -this.height, this.width, this.height);
     ctx.restore();
 
     // Particles.

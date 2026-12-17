@@ -51,6 +51,7 @@ pub fn run() {
             windows::get_windows,
             store::save_pet,
             store::list_pets,
+            store::update_pet,
             store::delete_pet,
             studio::open_studio,
             cutout::remove_background

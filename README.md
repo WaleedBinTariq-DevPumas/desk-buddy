@@ -42,7 +42,8 @@
 
 Desk Buddy lives in the menu bar (the paw icon).
 
-- **New Buddy…** opens the Studio. Drop in a photo (PNG, JPEG or HEIC), choose a name, a personality and a size, then click **Release buddy**.
+- **Open Studio…** (⌘N) is where you make buddies and bring them out. Buddies stay home until you click **Release** on their card,
+  so you choose who's on your desk. To make one, drop in a photo (PNG, JPEG or HEIC), choose a name, a personality and a size, then click **Release buddy**.
   The first time, the background-removal model (about 224 MB) downloads once. After that everything works offline.
 - **From an AI sprite sheet** (second tab in the Studio): click **Copy prompt**, paste it into ChatGPT, Gemini or any image AI
   together with a photo, then drop the picture it makes into the Studio. Desk Buddy cuts out every frame, lines them up,

@@ -97,15 +97,16 @@ async function spawnPlaceholder() {
   dropIn(new Pet("placeholder", img, img.naturalWidth / img.naturalHeight, size, personality, world.width / 2, size));
 }
 
-/** On launch: bring out saved buddies, or the placeholder cat if there are none yet. */
+/**
+ * On launch saved buddies stay home: the person releases whoever they like
+ * from the Studio. The very first time, a placeholder cat shows what it does.
+ */
 async function start() {
   const saved = await invoke<StoredPet[]>("list_pets").catch(() => [] as StoredPet[]);
   if (saved.length === 0) {
     await spawnPlaceholder();
     invoke("open_studio"); // first run: invite them to make a buddy
-    return;
   }
-  for (const stored of saved.slice(-4)) await release(stored);
 }
 
 // ── Dragging ─────────────────────────────────────────────────────────────────

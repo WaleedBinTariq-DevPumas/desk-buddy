@@ -7,7 +7,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_autostart::ManagerExt;
 
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
-    let studio = MenuItem::with_id(app, "studio", "New Buddy…", true, Some("CmdOrCtrl+N"))?;
+    let studio = MenuItem::with_id(app, "studio", "Open Studio…", true, Some("CmdOrCtrl+N"))?;
     let wake = MenuItem::with_id(app, "wake", "Wake Everyone Up", true, None::<&str>)?;
     let hide = MenuItem::with_id(app, "hide", "Hide Buddies", true, None::<&str>)?;
     let home = MenuItem::with_id(app, "home", "Send Buddies Home", true, None::<&str>)?;

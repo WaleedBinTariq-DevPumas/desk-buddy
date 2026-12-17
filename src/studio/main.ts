@@ -1,4 +1,4 @@
-// Desk Buddy Studio: photo in, buddy out.
+// Desk Buddy Studio: a photo or an AI-made sprite sheet in, a buddy out.
 
 import { invoke } from "@tauri-apps/api/core";
 import { emitTo, listen } from "@tauri-apps/api/event";
@@ -7,6 +7,7 @@ import {
   EV_OUT,
   EV_RELEASE,
   EV_SEND_HOME,
+  EV_UPDATED,
   EV_WHO_IS_OUT,
   PRESETS,
   type PetMeta,
@@ -14,6 +15,9 @@ import {
   type StoredPet,
 } from "../shared/pets";
 import { hasTransparency, outline, removeBackground, toCanvas, trim } from "./cutout";
+import { ANIMS, drawPick, frameAt, type AnimName, type SpriteInfo } from "../shared/sprites";
+import { buildSheet, fromSaved, sliceSheet, thumbnail, type Sliced } from "./slicer";
+import { AI_PROMPT } from "./prompt";
 import { log, logErrors } from "../shared/log";
 
 logErrors("studio");
@@ -40,9 +44,16 @@ const gridEmpty = $<HTMLParagraphElement>("grid-empty");
 
 // ── State ────────────────────────────────────────────────────────────────────
 
+type Mode = "photo" | "ai";
+let mode: Mode = "photo";
+
 let source: HTMLCanvasElement | null = null; // the photo, resized
 let cutout: HTMLCanvasElement | null = null; // cached background removal
-let result: HTMLCanvasElement | null = null; // what will be saved
+let result: HTMLCanvasElement | null = null; // the still image that will be saved
+let sliced: Sliced | null = null; // an AI sheet, cut into frames
+let sprite: { sheet: CanvasImageSource; info: SpriteInfo } | null = null; // frames built from it
+let editing: StoredPet | null = null; // a saved buddy whose settings are open
+let playing: AnimName = "walk";
 let facing: 1 | -1 = 1;
 let preset: PresetName = "chill";
 let busy = false;
@@ -63,27 +74,36 @@ function showError(message: string | null) {
 }
 
 function refreshButton() {
-  releaseBtn.disabled = busy || !result;
+  const choosing = !document.getElementById("rows-panel")!.hidden;
+  releaseBtn.disabled = busy || (!result && !editing) || choosing;
+  releaseBtn.textContent = editing ? "Save changes" : "Release buddy";
 }
 
 // ── Loading a photo ──────────────────────────────────────────────────────────
 
 async function loadFile(file: File) {
+  if (editing) stopEdit(); // a new picture means a new buddy
   const isImage = file.type.startsWith("image/") || /\.(heic|heif|png|jpe?g|gif|webp|bmp|tiff?)$/i.test(file.name);
   if (!isImage) {
     showError("That doesn't look like an image.");
     return;
   }
   showError(null);
+  let bitmap: ImageBitmap;
   try {
-    const bitmap = await createImageBitmap(file);
-    source = toCanvas(bitmap);
-    bitmap.close();
+    bitmap = await createImageBitmap(file);
   } catch (e) {
     log("[studio] couldn't decode", file.name, file.type, e);
     showError("Couldn't open that image. Try a PNG, JPEG or HEIC.");
     return;
   }
+  if (mode === "ai") {
+    loadSheet(bitmap);
+    bitmap.close();
+    return;
+  }
+  source = toCanvas(bitmap);
+  bitmap.close();
   cutout = null;
   facing = 1;
   preview.classList.remove("flipped");
@@ -96,7 +116,65 @@ async function loadFile(file: File) {
   await render();
 }
 
+// ── Animated preview ─────────────────────────────────────────────────────────
+
+const animBar = $<HTMLDivElement>("anims");
+let playStart = performance.now();
+
+function play(name: AnimName) {
+  playing = name;
+  playStart = performance.now();
+  for (const b of animBar.querySelectorAll<HTMLButtonElement>("button")) b.classList.toggle("on", b.dataset.anim === name);
+}
+
+/** One button per action the sheet has. */
+function showAnimButtons(info: SpriteInfo) {
+  const have = ANIMS.filter((a) => info.animations[a.name]);
+  const edit = document.createElement("button");
+  edit.type = "button";
+  edit.className = "edit";
+  edit.textContent = "✎ Actions";
+  edit.addEventListener("click", showRows);
+  animBar.replaceChildren(
+    ...have.map((a) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.anim = a.name;
+      b.textContent = a.label;
+      return b;
+    }),
+    ...(sliced ? [edit] : []),
+  );
+  animBar.hidden = have.length === 0;
+  if (!info.animations[playing]) playing = have.find((a) => a.name === "walk")?.name ?? have[0]?.name ?? "idle";
+  play(playing);
+}
+animBar.addEventListener("click", (e) => {
+  const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-anim]");
+  if (btn) play(btn.dataset.anim as AnimName);
+});
+
+function animate(now: number) {
+  requestAnimationFrame(animate);
+  if (!sprite) return;
+  const { sheet, info } = sprite;
+  const time = (now - playStart) / 1000;
+  // Jump doesn't loop on its own; replay it every couple of seconds here.
+  const pick = frameAt(info, playing, playing === "jump" ? time % 2 : time);
+  if (!pick) return;
+  if (preview.width !== info.frameWidth || preview.height !== info.frameHeight) {
+    preview.width = info.frameWidth;
+    preview.height = info.frameHeight;
+  }
+  const ctx = preview.getContext("2d")!;
+  ctx.clearRect(0, 0, preview.width, preview.height);
+  drawPick(ctx, sheet, info, pick, 0, 0);
+}
+requestAnimationFrame(animate);
+
 function show(img: HTMLCanvasElement) {
+  sprite = null;
+  animBar.hidden = true;
   preview.width = img.width;
   preview.height = img.height;
   const ctx = preview.getContext("2d")!;
@@ -132,9 +210,9 @@ async function render() {
   }
 }
 
-$<HTMLButtonElement>("browse").addEventListener("click", () => fileInput.click());
+for (const b of document.querySelectorAll<HTMLButtonElement>(".browse")) b.addEventListener("click", () => fileInput.click());
 drop.addEventListener("click", (e) => {
-  if (!source && e.target === drop) fileInput.click();
+  if (!result && !editing && e.target === drop) fileInput.click();
 });
 fileInput.addEventListener("change", () => {
   const file = fileInput.files?.[0];
@@ -158,6 +236,142 @@ addEventListener("paste", (e) => {
   if (file) loadFile(file);
 });
 
+// ── AI sprite sheets ─────────────────────────────────────────────────────────
+
+const aiEmpty = $<HTMLDivElement>("ai-empty");
+const rowsPanel = $<HTMLDivElement>("rows-panel");
+const rowsList = $<HTMLDivElement>("rows");
+const rowsDone = $<HTMLButtonElement>("rows-done");
+const copyBtn = $<HTMLButtonElement>("copy-prompt");
+$<HTMLTextAreaElement>("prompt-text").value = AI_PROMPT;
+
+function setMode(next: Mode) {
+  if (busy) return;
+  mode = next;
+  for (const b of $<HTMLDivElement>("tabs").querySelectorAll<HTMLButtonElement>("button")) {
+    b.classList.toggle("on", b.dataset.mode === next);
+  }
+  for (const el of document.querySelectorAll<HTMLElement>(".photo-only")) el.hidden = next !== "photo";
+  showError(null);
+  reset();
+  refreshButton();
+}
+$<HTMLDivElement>("tabs").addEventListener("click", (e) => {
+  const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-mode]");
+  if (btn) setMode(btn.dataset.mode as Mode);
+});
+
+copyBtn.addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(AI_PROMPT);
+    copyBtn.textContent = "Copied ✓";
+    copyBtn.classList.add("done");
+    setTimeout(() => {
+      copyBtn.textContent = "Copy prompt";
+      copyBtn.classList.remove("done");
+    }, 2500);
+  } catch (e) {
+    log("[studio] clipboard failed:", e);
+    showError("Couldn't copy. Open “Show prompt” and copy it from there.");
+  }
+});
+
+function loadSheet(bitmap: ImageBitmap) {
+  sliced = sliceSheet(bitmap);
+  log(`[studio] sheet ${bitmap.width}x${bitmap.height}: ${sliced.groups.length} rows, ${sliced.groups.map((g) => g.frames.length).join("/")} frames`);
+  if (sliced.groups.length === 0) {
+    sliced = null;
+    showError("Couldn't find any drawings in that image. Is the background one flat colour?");
+    return;
+  }
+  facing = 1;
+  preview.classList.remove("flipped");
+  aiEmpty.hidden = true;
+  rebuild();
+  // A sheet in our prompt's layout is already sorted; anything else, ask.
+  if (sliced.groups.some((g) => !g.anim)) showRows();
+}
+
+/** The "which action is each row?" panel: every row's frames, and a choice. */
+function showRows() {
+  if (!sliced) return;
+  const s = sliced;
+  const selects: HTMLSelectElement[] = [];
+  const sync = () => {
+    s.groups.forEach((g, i) => {
+      selects[i].value = g.skip ? "skip" : (g.anim ?? "");
+      selects[i].classList.toggle("unset", !g.anim && !g.skip);
+    });
+    rowsDone.disabled = !s.groups.some((g) => g.anim);
+  };
+  rowsList.replaceChildren(
+    ...s.groups.map((g) => {
+      const row = document.createElement("div");
+      row.className = "row";
+      const select = document.createElement("select");
+      select.add(new Option("Choose…", ""));
+      for (const a of ANIMS) select.add(new Option(a.label, a.name));
+      select.add(new Option("Don't use", "skip"));
+      select.addEventListener("change", () => {
+        const pick = select.value === "skip" || !select.value ? null : (select.value as AnimName);
+        // One row per action: taking an action away from another row frees it.
+        if (pick) for (const other of s.groups) if (other !== g && other.anim === pick) other.anim = null;
+        g.anim = pick;
+        g.skip = select.value === "skip";
+        sync();
+      });
+      selects.push(select);
+      const strip = document.createElement("div");
+      strip.className = "strip";
+      // Click a frame to leave it out (a walk row's standing pose, say).
+      strip.append(
+        ...g.frames.map((b) => {
+          const t = thumbnail(s, b);
+          t.title = "Click to leave this frame out";
+          t.classList.toggle("off", !!b.off);
+          t.addEventListener("click", () => {
+            if (!b.off && g.frames.filter((f) => !f.off).length === 1) return; // keep at least one
+            b.off = !b.off;
+            t.classList.toggle("off", b.off);
+          });
+          return t;
+        }),
+      );
+      row.append(select, strip);
+      return row;
+    }),
+  );
+  sync();
+  rowsPanel.hidden = false;
+  preview.hidden = true;
+  animBar.hidden = true;
+  refreshButton();
+}
+
+rowsDone.addEventListener("click", () => {
+  rowsPanel.hidden = true;
+  rebuild();
+});
+
+function rebuild() {
+  const built = sliced && buildSheet(sliced);
+  if (!built) {
+    sprite = result = null;
+    animBar.hidden = true;
+    preview.hidden = true;
+    refreshButton();
+    return;
+  }
+  sprite = { sheet: built.sheet, info: built.info };
+  result = built.cover;
+  if (!rowsPanel.hidden) return refreshButton();
+  preview.hidden = false;
+  showAnimButtons(built.info);
+  const missing = ANIMS.filter((a) => a.name !== "happy" && !built.info.animations[a.name]).map((a) => a.label);
+  showError(missing.length ? `No ${missing.join(", ")} yet: your buddy will use Idle for those.` : null);
+  refreshButton();
+}
+
 // ── Options ──────────────────────────────────────────────────────────────────
 
 removeBg.addEventListener("change", render);
@@ -178,7 +392,9 @@ $<HTMLDivElement>("personality").addEventListener("click", (e) => {
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (!result || busy) return;
+  if (busy) return;
+  if (editing) return saveEdit();
+  if (!result) return;
   const meta: PetMeta = {
     name: nameInput.value.trim() || "Buddy",
     size: Number(sizeInput.value),
@@ -186,10 +402,15 @@ form.addEventListener("submit", async (e) => {
     ...PRESETS[preset],
   };
   const pngBase64 = result.toDataURL("image/png").split(",")[1];
+  let spritesBase64: string | null = null;
+  if (mode === "ai" && sprite) {
+    spritesBase64 = (sprite.sheet as HTMLCanvasElement).toDataURL("image/png").split(",")[1];
+    meta.sprite = sprite.info;
+  }
   busy = true;
   refreshButton();
   try {
-    const pet = await invoke<StoredPet>("save_pet", { meta, pngBase64 });
+    const pet = await invoke<StoredPet>("save_pet", { meta, pngBase64, spritesBase64 });
     await emitTo("stage", EV_RELEASE, pet);
     reset();
     await refreshGallery();
@@ -203,13 +424,124 @@ form.addEventListener("submit", async (e) => {
 
 function reset() {
   source = cutout = result = null;
+  sliced = sprite = null;
+  animBar.hidden = true;
+  rowsPanel.hidden = true;
   preview.hidden = true;
-  empty.hidden = false;
+  empty.hidden = mode !== "photo";
+  aiEmpty.hidden = mode !== "ai";
   nameInput.value = "";
   removeBg.checked = true;
   facing = 1;
   preview.classList.remove("flipped");
 }
+
+// ── Editing a saved buddy ────────────────────────────────────────────────────
+
+const editingBar = $<HTMLDivElement>("editing");
+const tabs = $<HTMLDivElement>("tabs");
+
+const loadImg = (src: string) =>
+  new Promise<HTMLImageElement>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = src;
+  });
+
+function choosePreset(name: PresetName) {
+  preset = name;
+  for (const b of $<HTMLDivElement>("personality").querySelectorAll<HTMLButtonElement>("button")) {
+    b.classList.toggle("on", b.dataset.p === name);
+  }
+}
+
+/** Open a saved buddy's settings: same form, its values, its animations playing. */
+async function startEdit(pet: StoredPet) {
+  if (busy) return;
+  reset();
+  editing = pet;
+  const { meta } = pet;
+  nameInput.value = meta.name;
+  sizeInput.value = String(meta.size);
+  sizeValue.textContent = `${meta.size} px`;
+  // The preset closest to its personality.
+  const near = (Object.keys(PRESETS) as PresetName[]).reduce((best, p) => {
+    const d = (q: PresetName) => Math.abs(PRESETS[q].energy - meta.energy) + Math.abs(PRESETS[q].speed - meta.speed) / 100;
+    return d(p) < d(best) ? p : best;
+  });
+  choosePreset(near);
+  facing = meta.facing;
+  preview.classList.toggle("flipped", facing === -1);
+  tabs.hidden = true;
+  editingBar.hidden = false;
+  $<HTMLElement>("editing-name").textContent = meta.name;
+  for (const el of document.querySelectorAll<HTMLElement>(".photo-only")) el.hidden = true;
+  empty.hidden = aiEmpty.hidden = true;
+  for (const c of grid.querySelectorAll(".card")) c.classList.remove("editing-this");
+  refreshButton();
+  try {
+    const img = await loadImg(pet.image);
+    if (editing !== pet) return; // another card was clicked meanwhile
+    if (pet.sprites && meta.sprite) {
+      const sheet = await loadImg(pet.sprites);
+      if (editing !== pet) return;
+      // Its rows, so ✎ Actions can change which row plays what.
+      sliced = fromSaved(sheet, meta.sprite);
+      sprite = { sheet, info: meta.sprite };
+      preview.hidden = false;
+      showAnimButtons(meta.sprite);
+    } else {
+      show(toCanvas(img));
+    }
+  } catch (e) {
+    log("[studio] couldn't load buddy:", e);
+  }
+  await refreshGallery();
+}
+
+function stopEdit() {
+  editing = null;
+  editingBar.hidden = true;
+  tabs.hidden = false;
+  for (const el of document.querySelectorAll<HTMLElement>(".photo-only")) el.hidden = mode !== "photo";
+  reset();
+  choosePreset("chill");
+  showError(null);
+  refreshButton();
+  refreshGallery();
+}
+
+async function saveEdit() {
+  if (!editing) return;
+  const meta: PetMeta = {
+    ...editing.meta,
+    name: nameInput.value.trim() || "Buddy",
+    size: Number(sizeInput.value),
+    facing,
+    ...PRESETS[preset],
+  };
+  // Actions were changed: save the rebuilt sheet too.
+  let spritesBase64: string | null = null;
+  if (sprite && sprite.sheet instanceof HTMLCanvasElement) {
+    spritesBase64 = sprite.sheet.toDataURL("image/png").split(",")[1];
+    meta.sprite = sprite.info;
+  }
+  busy = true;
+  refreshButton();
+  try {
+    const pet = await invoke<StoredPet>("update_pet", { id: editing.id, meta, spritesBase64 });
+    await emitTo("stage", EV_UPDATED, pet);
+    stopEdit();
+  } catch (err) {
+    showError(`Couldn't save: ${err}`);
+  } finally {
+    busy = false;
+    refreshButton();
+  }
+}
+
+$<HTMLButtonElement>("cancel-edit").addEventListener("click", stopEdit);
 
 // ── Gallery ──────────────────────────────────────────────────────────────────
 
@@ -222,6 +554,11 @@ async function refreshGallery() {
 function card(pet: StoredPet): HTMLElement {
   const el = document.createElement("div");
   el.className = "card";
+  el.classList.toggle("editing-this", editing?.id === pet.id);
+  el.title = "Click to change its settings";
+  el.addEventListener("click", (e) => {
+    if (!(e.target as HTMLElement).closest("button")) startEdit(pet);
+  });
   const img = document.createElement("img");
   img.src = pet.image;
   img.alt = pet.meta.name;
@@ -253,6 +590,7 @@ function card(pet: StoredPet): HTMLElement {
       return;
     }
     await invoke("delete_pet", { id: pet.id });
+    if (editing?.id === pet.id) stopEdit();
     await emitTo("stage", EV_DELETED, pet.id);
     await refreshGallery();
   });

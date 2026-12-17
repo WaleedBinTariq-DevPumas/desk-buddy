@@ -10,18 +10,48 @@
   <body>
     <main class="studio">
       <section class="maker">
+        <div class="left">
+        <div class="tabs" id="tabs" role="tablist">
+          <button type="button" role="tab" data-mode="photo" class="on">📷 From a photo</button>
+          <button type="button" role="tab" data-mode="ai">✨ From an AI sprite sheet</button>
+        </div>
+        <div class="editing" id="editing" hidden>
+          <span>Editing <strong id="editing-name"></strong></span>
+          <button type="button" class="ghost" id="cancel-edit">✕ Done editing</button>
+        </div>
         <div class="preview" id="drop">
+          <div class="anims" id="anims" hidden></div>
           <canvas id="preview" hidden></canvas>
+          <div class="rows-panel" id="rows-panel" hidden>
+            <p><strong>Which action is each row?</strong> <span class="muted">Choose one for every row you want to use. Click a frame to leave it out.</span></p>
+            <div class="rows" id="rows"></div>
+            <button type="button" class="primary" id="rows-done">Done</button>
+          </div>
           <div class="empty" id="empty">
             <div class="empty-icon">🐾</div>
             <p><strong>Drop a photo here</strong></p>
-            <p class="muted">Your pet, a plant, a mug, anything.<br />Or <button class="link" id="browse" type="button">choose a file</button></p>
+            <p class="muted">Your pet, a plant, a mug, anything.<br />Or <button class="link browse" type="button">choose a file</button></p>
+          </div>
+          <div class="empty ai-empty" id="ai-empty" hidden>
+            <ol>
+              <li>
+                <strong>Copy the prompt</strong>
+                <button type="button" class="ghost" id="copy-prompt">Copy prompt</button>
+                <span class="muted">Paste it into ChatGPT, Gemini or any image AI, with a photo of your buddy.</span>
+                <details><summary class="muted">Show prompt</summary><textarea id="prompt-text" readonly rows="7"></textarea></details>
+              </li>
+              <li>
+                <strong>Drop the sprite sheet it makes here</strong>
+                <span class="muted">Or paste it (⌘V), or <button class="link browse" type="button">choose a file</button>.</span>
+              </li>
+            </ol>
           </div>
           <div class="status" id="status" hidden>
             <span id="status-text"></span>
             <div class="bar"><div id="status-bar"></div></div>
           </div>
           <input type="file" id="file" accept="image/*,.heic,.heif" hidden />
+        </div>
         </div>
 
         <form class="controls" id="form">
@@ -46,8 +76,8 @@
           </label>
 
           <div class="toggles">
-            <label><input type="checkbox" id="remove-bg" checked /> Remove background</label>
-            <label><input type="checkbox" id="sticker" checked /> Sticker outline</label>
+            <label class="photo-only"><input type="checkbox" id="remove-bg" checked /> Remove background</label>
+            <label class="photo-only"><input type="checkbox" id="sticker" checked /> Sticker outline</label>
             <button type="button" class="ghost" id="flip">⇋ Flip direction</button>
           </div>
 

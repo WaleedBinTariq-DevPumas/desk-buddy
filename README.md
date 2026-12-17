@@ -22,6 +22,7 @@
 ## Features
 
 - **Any photo becomes a buddy.** The background is removed automatically, on your computer.
+- **Or go full animation.** Copy the Studio's prompt into ChatGPT or Gemini with your photo, drop in the sprite sheet it draws, and your buddy really walks, sleeps curled up and cheers when you pet it.
 - **It feels alive.** Buddies walk, sit, nap (with little Zzz), hop around and squash when they land.
 - **It lives on your windows.** Buddies jump onto the tops of open windows, ride along when you move them, and fall when you close them.
 - **Pick it up and throw it.** Click to pet it, drag to carry it, let go mid-swing to throw it.
@@ -43,11 +44,14 @@ Desk Buddy lives in the menu bar (the paw icon).
 
 - **New Buddy…** opens the Studio. Drop in a photo (PNG, JPEG or HEIC), choose a name, a personality and a size, then click **Release buddy**.
   The first time, the background-removal model (about 224 MB) downloads once. After that everything works offline.
+- **From an AI sprite sheet** (second tab in the Studio): click **Copy prompt**, paste it into ChatGPT, Gemini or any image AI
+  together with a photo, then drop the picture it makes into the Studio. Desk Buddy cuts out every frame, lines them up,
+  and guesses which row is which action (you can change it). Then release it as usual.
 - **Wake Everyone Up**, **Hide Buddies** and **Send Buddies Home** do what they say.
 - **Start at Login** brings your buddies back every time you turn on your Mac.
 
 Your buddies are saved as plain files in `~/Library/Application Support/app.deskbuddy/pets/`,
-one folder each with `pet.png` and `pet.json`, so they're easy to back up or share.
+one folder each with `pet.png`, `pet.json` and, for animated buddies, `sprites.png`, so they're easy to back up or share.
 
 ## How it works
 
@@ -59,6 +63,9 @@ Desk Buddy is a [Tauri](https://tauri.app) app: a small Rust core with a web fro
   and turns their visible top edges into platforms (`src/stage/world.ts`).
 - **Buddies** (`src/stage/pet.ts`) are a single image animated in code: a mood machine
   (idle, walk, sit, sleep, jump), gravity, aimed jumps, and squash-and-stretch. That's why any picture works.
+- **AI sprite sheets** (`src/studio/slicer.ts`) are cut up locally: the flat background is keyed out, each drawing
+  is found as a blob, rows become actions, and frames are scaled and aligned on one ground line.
+  Hand-drawn sheets work too, see [docs/sprite-format.md](docs/sprite-format.md).
 - **Background removal** (`src-tauri/src/cutout.rs`) runs [BiRefNet-lite](https://github.com/ZhengPeng7/BiRefNet)
   with [ONNX Runtime](https://onnxruntime.ai) on your CPU.
 
@@ -80,7 +87,7 @@ npm run tauri build   # build the .app and .dmg
 - [ ] Windows support
 - [ ] Buddies on every monitor
 - [ ] Share buddies with friends (import / export)
-- [ ] Pixel-art sprite sheets for frame-by-frame animation
+- [ ] One-click AI sprite sheets with your own API key
 
 Ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 

@@ -11,6 +11,9 @@
     "preview": "vite preview",
     "tauri": "tauri"
   },
+  "engines": {
+    "node": ">=26"
+  },
   "dependencies": {
     "@tauri-apps/api": "^2"
   },

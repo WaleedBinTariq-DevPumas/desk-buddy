@@ -55,6 +55,8 @@ button, input { font: inherit; color: inherit; }
 
 .editing { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 37px; font-size: 14px; }
 .editing .ghost { align-self: auto; }
+.editing-actions { display: flex; gap: 6px; }
+.editing .ghost.done { border-color: var(--accent); color: var(--accent); }
 .card { cursor: pointer; transition: border-color 0.15s; }
 .card:hover { border-color: color-mix(in srgb, var(--accent) 50%, var(--line)); }
 .card.editing-this { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
@@ -226,3 +228,4 @@ input[type="range"] { accent-color: var(--accent); }
 .primary.small { margin-top: 0; padding: 7px 16px; font-size: 13px; }
 .small-link { font-size: 12px; }
 .ai-empty .or { text-align: center; margin: 10px 0; font-size: 12px; }
+.small-hint { font-size: 11px; margin-top: 10px !important; }

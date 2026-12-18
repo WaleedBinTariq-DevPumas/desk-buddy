@@ -54,6 +54,8 @@ Desk Buddy lives in the menu bar (the paw icon).
   (it's kept in your Mac's Keychain), click **Choose a photo…**, and wait a minute or two. Each sheet costs about
   $0.04 (or $0.17 at Best) on your own OpenAI account. New OpenAI accounts may need to verify their organization
   before image models work.
+- **Share a buddy:** click it in the Studio, then **Share…**. A `.buddy` file lands in your Downloads; send it to a
+  friend and they drop it into their Studio.
 - **Wake Everyone Up**, **Hide Buddies** and **Send Buddies Home** do what they say.
 - **Move to Next Display** moves your buddies to your other screen, and remembers it next time.
 - **Start at Login** brings your buddies back every time you turn on your Mac.
@@ -94,7 +96,7 @@ npm run tauri build   # build the .app and .dmg
 
 - [ ] Windows support
 - [ ] Buddies on every monitor
-- [ ] Share buddies with friends (import / export)
+- [x] Share buddies with friends (import / export)
 - [x] One-click AI sprite sheets with your own API key
 
 Ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -6,7 +6,8 @@
 //! pets/<id>/pet.json      name, size, personality, sprite layout
 //! ```
 //!
-//! Plain files, so people can back them up or share them.
+//! Plain files, so people can back them up or share them. A buddy can also be
+//! exported as one `.buddy` file (JSON with the images inside) for a friend.
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::{Deserialize, Serialize};
@@ -166,4 +167,88 @@ pub fn delete_pet(app: AppHandle, id: String) -> Result<(), String> {
         fs::remove_dir_all(folder).map_err(|e| e.to_string())?;
     }
     Ok(())
+}
+
+/// A whole buddy in one file, for sharing.
+#[derive(Serialize, Deserialize)]
+struct BuddyFile {
+    /// Format version; bump it if the layout ever changes.
+    #[serde(rename = "deskBuddy")]
+    version: u32,
+    meta: PetMeta,
+    /// pet.png, base64.
+    image: String,
+    /// sprites.png, base64, if the buddy has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    sprites: Option<String>,
+}
+
+/// Saves a buddy as `<Name>.buddy` in Downloads, shows it in Finder and
+/// returns the path.
+#[tauri::command]
+pub fn export_pet(app: AppHandle, id: String) -> Result<String, String> {
+    if !valid_id(&id) {
+        return Err("invalid id".into());
+    }
+    let folder = pets_dir(&app)?.join(&id);
+    let meta: PetMeta = serde_json::from_slice(&fs::read(folder.join("pet.json")).map_err(|e| e.to_string())?)
+        .map_err(|e| e.to_string())?;
+    let image = STANDARD.encode(fs::read(folder.join("pet.png")).map_err(|e| e.to_string())?);
+    let sprites = fs::read(folder.join("sprites.png")).ok().map(|b| STANDARD.encode(b));
+    let base: String = meta
+        .name
+        .chars()
+        .filter(|c| c.is_alphanumeric() || matches!(c, ' ' | '-' | '_'))
+        .collect::<String>()
+        .trim()
+        .to_owned();
+    let base = if base.is_empty() { "Buddy".to_owned() } else { base };
+    let file = BuddyFile { version: 1, meta, image, sprites };
+    let json = serde_json::to_vec(&file).map_err(|e| e.to_string())?;
+
+    let downloads = app.path().download_dir().map_err(|e| e.to_string())?;
+    let mut path = downloads.join(format!("{base}.buddy"));
+    let mut n = 2;
+    while path.exists() {
+        path = downloads.join(format!("{base} {n}.buddy"));
+        n += 1;
+    }
+    fs::write(&path, json).map_err(|e| e.to_string())?;
+    reveal(&path);
+    Ok(path.to_string_lossy().into_owned())
+}
+
+fn reveal(path: &std::path::Path) {
+    #[cfg(target_os = "macos")]
+    let _ = std::process::Command::new("open").arg("-R").arg(path).spawn();
+    #[cfg(target_os = "windows")]
+    let _ = std::process::Command::new("explorer").arg(format!("/select,{}", path.display())).spawn();
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    let _ = path;
+}
+
+/// Adds a buddy from a `.buddy` file's contents.
+#[tauri::command]
+pub fn import_pet(app: AppHandle, contents: String) -> Result<StoredPet, String> {
+    if contents.len() > 64 * 1024 * 1024 {
+        return Err("That file is too big to be a buddy.".into());
+    }
+    let file: BuddyFile =
+        serde_json::from_str(&contents).map_err(|_| "That isn't a Desk Buddy file.".to_string())?;
+    if file.version != 1 {
+        return Err("That buddy was made by a newer Desk Buddy. Update the app first.".into());
+    }
+    // Someone else made this file: keep every setting in a sane range.
+    let mut meta = file.meta;
+    meta.name = meta.name.trim().chars().take(24).collect();
+    if meta.name.is_empty() {
+        meta.name = "Buddy".into();
+    }
+    let ok = |v: f64, lo: f64, hi: f64, dflt: f64| if v.is_finite() { v.clamp(lo, hi) } else { dflt };
+    meta.size = ok(meta.size, 30.0, 300.0, 90.0);
+    meta.energy = ok(meta.energy, 0.0, 1.0, 0.5);
+    meta.sleepiness = ok(meta.sleepiness, 0.0, 1.0, 0.5);
+    meta.speed = ok(meta.speed, 10.0, 300.0, 70.0);
+    meta.facing = if meta.facing < 0 { -1 } else { 1 };
+    save_pet(app, meta, file.image, file.sprites)
 }

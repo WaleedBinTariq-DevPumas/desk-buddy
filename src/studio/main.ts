@@ -90,6 +90,7 @@ function guessName(file: File) {
 
 async function loadFile(file: File) {
   if (busy) return;
+  if (/\.buddy$/i.test(file.name)) return importBuddy(file);
   if (editing) stopEdit(); // a new picture means a new buddy
   const isImage = file.type.startsWith("image/") || /\.(heic|heif|png|jpe?g|gif|webp|bmp|tiff?)$/i.test(file.name);
   if (!isImage) {
@@ -665,6 +666,36 @@ async function saveEdit() {
 }
 
 $<HTMLButtonElement>("cancel-edit").addEventListener("click", stopEdit);
+
+// ── Sharing: one .buddy file per buddy ───────────────────────────────────────
+
+const shareBtn = $<HTMLButtonElement>("share-buddy");
+shareBtn.addEventListener("click", async () => {
+  if (!editing) return;
+  showError(null);
+  try {
+    await invoke<string>("export_pet", { id: editing.id });
+    shareBtn.textContent = "Saved to Downloads ✓";
+    shareBtn.classList.add("done");
+    setTimeout(() => {
+      shareBtn.textContent = "Share…";
+      shareBtn.classList.remove("done");
+    }, 3000);
+  } catch (e) {
+    showError(`Couldn't save it: ${e}`);
+  }
+});
+
+async function importBuddy(file: File) {
+  showError(null);
+  try {
+    const pet = await invoke<StoredPet>("import_pet", { contents: await file.text() });
+    await refreshGallery();
+    await startEdit(pet); // show who just moved in
+  } catch (e) {
+    showError(String(e));
+  }
+}
 
 // ── Gallery ──────────────────────────────────────────────────────────────────
 

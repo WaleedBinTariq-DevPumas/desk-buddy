@@ -55,6 +55,8 @@ pub fn run() {
             store::list_pets,
             store::update_pet,
             store::delete_pet,
+            store::export_pet,
+            store::import_pet,
             studio::open_studio,
             cutout::remove_background,
             ai::set_api_key,

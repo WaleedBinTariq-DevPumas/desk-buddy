@@ -8,6 +8,7 @@
 
 mod cursor;
 mod cutout;
+mod display;
 mod store;
 mod studio;
 mod tray;
@@ -65,13 +66,9 @@ pub fn run() {
                 .get_webview_window("stage")
                 .expect("stage window is defined in tauri.conf.json");
 
-            // Cover the work area (screen minus menu bar and Dock), so the
-            // bottom of the window is the top of the Dock: a natural floor.
-            if let Some(monitor) = stage.primary_monitor()? {
-                let area = monitor.work_area();
-                stage.set_position(area.position)?;
-                stage.set_size(area.size)?;
-            }
+            // Cover the chosen display's work area (screen minus menu bar and
+            // Dock), so the bottom of the window is the top of the Dock.
+            display::fit(app.handle());
             stage.set_ignore_cursor_events(true)?;
             stage.show()?;
 
@@ -80,6 +77,7 @@ pub fn run() {
             tray::build(app.handle())?;
             cursor::spawn_watcher(app.handle().clone(), hits.clone());
             windows::spawn_watcher(app.handle().clone());
+            display::spawn_watcher(app.handle().clone());
             Ok(())
         })
         .run(tauri::generate_context!())

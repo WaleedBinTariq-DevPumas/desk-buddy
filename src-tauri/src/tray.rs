@@ -11,6 +11,9 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let wake = MenuItem::with_id(app, "wake", "Wake Everyone Up", true, None::<&str>)?;
     let hide = MenuItem::with_id(app, "hide", "Hide Buddies", true, None::<&str>)?;
     let home = MenuItem::with_id(app, "home", "Send Buddies Home", true, None::<&str>)?;
+    let displays = app.available_monitors().map(|m| m.len()).unwrap_or(1);
+    let next = MenuItem::with_id(app, "display", "Move to Next Display", displays > 1, None::<&str>)?;
+    app.manage(crate::display::NextItem(next.clone()));
     let login_on = app.autolaunch().is_enabled().unwrap_or(false);
     let login = CheckMenuItem::with_id(app, "login", "Start at Login", true, login_on, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit Desk Buddy", true, Some("CmdOrCtrl+Q"))?;
@@ -22,6 +25,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
             &wake,
             &hide,
             &home,
+            &next,
             &PredefinedMenuItem::separator(app)?,
             &login,
             &PredefinedMenuItem::separator(app)?,
@@ -51,6 +55,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
                     let _ = hide_item.set_text(if visible { "Show Buddies" } else { "Hide Buddies" });
                 }
             }
+            "display" => crate::display::next(app),
             "home" => {
                 let _ = app.emit_to("stage", "clear-buddies", ());
             }

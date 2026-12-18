@@ -51,6 +51,7 @@ Desk Buddy lives in the menu bar (the paw icon).
   together with a photo, then drop the picture it makes into the Studio. Desk Buddy cuts out every frame, lines them up,
   and guesses which row is which action (you can change it). Then release it as usual.
 - **Wake Everyone Up**, **Hide Buddies** and **Send Buddies Home** do what they say.
+- **Move to Next Display** moves your buddies to your other screen, and remembers it next time.
 - **Start at Login** brings your buddies back every time you turn on your Mac.
 
 Your buddies are saved as plain files in `~/Library/Application Support/app.deskbuddy/pets/`,

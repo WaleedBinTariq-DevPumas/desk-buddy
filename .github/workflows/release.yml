@@ -32,6 +32,6 @@ jobs:
           releaseBody: |
             Download **Desk_Buddy_*_aarch64.dmg** below (Macs with Apple Silicon, macOS 13+).
 
-            The app isn't signed by Apple yet. On first launch macOS will block it:
+            The app isn't signed by Apple. On first launch macOS will block it:
             open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
             See the [README](https://github.com/${{ github.repository }}#install) for details.

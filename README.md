@@ -36,7 +36,7 @@
 1. Download the latest **`.dmg`** from [Releases](https://github.com/WaleedBinTariq-DevPumas/desk-buddy/releases/latest).
    Currently for Macs with Apple Silicon (M1 or newer), macOS 13 or later.
 2. Open it and drag **Desk Buddy** into **Applications**.
-3. **First launch:** Desk Buddy isn't signed by Apple yet, so macOS will block it the first time.
+3. **First launch:** Desk Buddy isn't signed by Apple, so macOS will block it the first time.
    Open **System Settings → Privacy & Security**, scroll down, and click **Open Anyway** next to Desk Buddy.
    You only need to do this once.
 

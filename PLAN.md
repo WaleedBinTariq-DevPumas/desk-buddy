@@ -37,7 +37,7 @@ Steps 2–5 are the risky part; build and verify them first.
 
 ## Notes
 
-- Unsigned macOS builds show an "unidentified developer" warning (right-click → Open). Apple signing is $99/yr, can come later.
+- Unsigned macOS builds show an "unidentified developer" warning (right-click → Open). Desk Buddy will stay unsigned (Apple signing costs $99/yr).
 - Windows shows a SmartScreen warning for unsigned builds.
 - Building from source needs Node + Rust.
 
@@ -45,4 +45,3 @@ Steps 2–5 are the risky part; build and verify them first.
 
 - Buddies on every monitor (one stage window per screen)
 - Intel Mac build (check ONNX Runtime x86_64 binaries)
-- Apple code signing + notarization (removes the first-launch warning)

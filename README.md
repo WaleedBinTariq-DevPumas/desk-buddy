@@ -17,7 +17,9 @@
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
-<!-- TODO: demo GIF here -->
+<p align="center">
+  <img src="assets/demo.gif" width="800" alt="Two buddies on a desktop: a kitten walking and sitting, and a person napping, being picked up and cheering" />
+</p>
 
 ## Features
 

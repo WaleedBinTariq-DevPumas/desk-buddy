@@ -46,18 +46,15 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
                 let _ = crate::studio::open(app);
             }
             "wake" => {
-                let _ = app.emit_to("stage", "wake-all", ());
+                let _ = app.emit("wake-all", ());
             }
             "hide" => {
-                if let Some(stage) = app.get_webview_window("stage") {
-                    let visible = stage.is_visible().unwrap_or(true);
-                    let _ = if visible { stage.hide() } else { stage.show() };
-                    let _ = hide_item.set_text(if visible { "Show Buddies" } else { "Hide Buddies" });
-                }
+                let hidden = crate::display::toggle_hidden(app);
+                let _ = hide_item.set_text(if hidden { "Show Buddies" } else { "Hide Buddies" });
             }
             "display" => crate::display::next(app),
             "home" => {
-                let _ = app.emit_to("stage", "clear-buddies", ());
+                let _ = app.emit("clear-buddies", ());
             }
             "login" => {
                 let launcher = app.autolaunch();

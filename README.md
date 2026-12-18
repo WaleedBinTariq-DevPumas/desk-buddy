@@ -57,7 +57,8 @@ Desk Buddy lives in the menu bar (the paw icon).
 - **Share a buddy:** click it in the Studio, then **Share…**. A `.buddy` file lands in your Downloads; send it to a
   friend and they drop it into their Studio.
 - **Wake Everyone Up**, **Hide Buddies** and **Send Buddies Home** do what they say.
-- **Move to Next Display** moves your buddies to your other screen, and remembers it next time.
+- **More than one display?** Buddies walk and get thrown from screen to screen wherever your displays touch.
+  **Move to Next Display** picks the screen where new buddies appear (and moves the ones there along).
 - **Start at Login** brings your buddies back every time you turn on your Mac.
 
 Your buddies are saved as plain files in `~/Library/Application Support/app.deskbuddy/pets/`,
@@ -95,7 +96,7 @@ npm run tauri build   # build the .app and .dmg
 ## Roadmap
 
 - [ ] Windows support
-- [ ] Buddies on every monitor
+- [x] Buddies on every monitor
 - [x] Share buddies with friends (import / export)
 - [x] One-click AI sprite sheets with your own API key
 

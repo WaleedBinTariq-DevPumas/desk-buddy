@@ -2,6 +2,6 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
   "description": "Permissions for the stage (overlay) and studio windows",
-  "windows": ["stage", "studio"],
+  "windows": ["stage", "stage-*", "studio"],
   "permissions": ["core:default"]
 }

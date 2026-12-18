@@ -25,6 +25,17 @@ export interface World {
   width: number;
   groundY: number;
   platforms: Platform[];
+  /**
+   * Stretches of the left and right screen edges (y ranges, stage-local)
+   * where another display touches this one: buddies walk through there.
+   */
+  doors: { left: [number, number][]; right: [number, number][] };
+}
+
+/** Can a buddy whose feet are at `y` go through this side of the screen? */
+export function door(world: World, side: -1 | 1, y: number): boolean {
+  const spans = side < 0 ? world.doors.left : world.doors.right;
+  return spans.some(([y1, y2]) => y > y1 + 20 && y <= y2 + 2);
 }
 
 export const GROUND_ID = 0;

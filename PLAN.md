@@ -43,5 +43,4 @@ Steps 2–5 are the risky part; build and verify them first.
 
 ## Later
 
-- Buddies on every monitor (one stage window per screen)
 - Intel Mac build (check ONNX Runtime x86_64 binaries)

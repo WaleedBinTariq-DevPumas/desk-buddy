@@ -2,10 +2,11 @@
 //! can walk on.
 //!
 //! A watcher thread asks the OS for on-screen windows ~20 times a second and
-//! sends the list (front-to-back, in stage-local CSS pixels) to the stage
+//! sends the list (front-to-back, in stage-local CSS pixels) to each stage
 //! whenever it changes.
 
 use serde::Serialize;
+use std::collections::HashMap;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 
@@ -20,15 +21,15 @@ pub struct WinRect {
 
 const POLL: Duration = Duration::from_millis(50);
 
-/// On-screen windows, front to back, relative to the stage window.
-pub fn visible_windows(stage: &WebviewWindow) -> Vec<WinRect> {
+/// On-screen windows, front to back, relative to a stage window.
+fn relative_to(stage: &WebviewWindow, all: &[WinRect]) -> Vec<WinRect> {
     let (Ok(origin), Ok(scale)) = (stage.inner_position(), stage.scale_factor()) else {
         return Vec::new();
     };
     let ox = origin.x as f64 / scale;
     let oy = origin.y as f64 / scale;
-    platform::list_windows()
-        .into_iter()
+    all.iter()
+        .cloned()
         .map(|mut r| {
             r.x -= ox;
             r.y -= oy;
@@ -37,25 +38,29 @@ pub fn visible_windows(stage: &WebviewWindow) -> Vec<WinRect> {
         .collect()
 }
 
+pub fn visible_windows(stage: &WebviewWindow) -> Vec<WinRect> {
+    relative_to(stage, &platform::list_windows())
+}
+
 #[tauri::command]
-pub fn get_windows(app: AppHandle) -> Vec<WinRect> {
-    app.get_webview_window("stage")
+pub fn get_windows(app: AppHandle, window: tauri::Window) -> Vec<WinRect> {
+    app.get_webview_window(window.label())
         .map(|s| visible_windows(&s))
         .unwrap_or_default()
 }
 
 pub fn spawn_watcher(app: AppHandle) {
     std::thread::spawn(move || {
-        let mut last: Vec<WinRect> = Vec::new();
+        let mut last: HashMap<String, Vec<WinRect>> = HashMap::new();
         loop {
             std::thread::sleep(POLL);
-            let Some(stage) = app.get_webview_window("stage") else {
-                continue;
-            };
-            let now = visible_windows(&stage);
-            if now != last {
-                let _ = app.emit_to("stage", "windows", &now);
-                last = now;
+            let all = platform::list_windows();
+            for stage in crate::display::stages(&app) {
+                let now = relative_to(&stage, &all);
+                if last.get(stage.label()) != Some(&now) {
+                    let _ = app.emit_to(stage.label(), "windows", &now);
+                    last.insert(stage.label().to_owned(), now);
+                }
             }
         }
     });

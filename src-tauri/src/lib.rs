@@ -1,7 +1,7 @@
 //! Desk Buddy — native side.
 //!
-//! The stage is a transparent, always-on-top window covering the screen's
-//! work area. Mouse clicks normally pass straight through it. A watcher thread
+//! Each display gets a stage: a transparent, always-on-top window covering its
+//! work area (see display.rs). Mouse clicks normally pass straight through it. A watcher thread
 //! follows the cursor and turns clicks back on only while the cursor is over a
 //! buddy (or a buddy is being dragged), so you can grab buddies without the
 //! overlay ever blocking your desktop.
@@ -20,13 +20,13 @@ use std::sync::{Arc, Mutex};
 use tauri::Manager;
 
 #[tauri::command]
-fn set_hit_rects(state: tauri::State<SharedHits>, rects: Vec<cursor::Rect>) {
-    state.lock().unwrap().rects = rects;
+fn set_hit_rects(window: tauri::Window, state: tauri::State<SharedHits>, rects: Vec<cursor::Rect>) {
+    state.lock().unwrap().0.entry(window.label().to_owned()).or_default().rects = rects;
 }
 
 #[tauri::command]
-fn set_dragging(state: tauri::State<SharedHits>, dragging: bool) {
-    state.lock().unwrap().dragging = dragging;
+fn set_dragging(window: tauri::Window, state: tauri::State<SharedHits>, dragging: bool) {
+    state.lock().unwrap().0.entry(window.label().to_owned()).or_default().dragging = dragging;
 }
 
 /// Lets the web side print to the terminal (handy for debugging the Studio).
@@ -51,6 +51,7 @@ pub fn run() {
             set_hit_rects,
             set_dragging,
             windows::get_windows,
+            display::get_screens,
             store::save_pet,
             store::list_pets,
             store::update_pet,
@@ -76,7 +77,7 @@ pub fn run() {
 
             // Cover the chosen display's work area (screen minus menu bar and
             // Dock), so the bottom of the window is the top of the Dock.
-            display::fit(app.handle());
+            display::sync(app.handle());
             stage.set_ignore_cursor_events(true)?;
             stage.show()?;
 

@@ -1,7 +1,7 @@
 // Desk Buddy Studio: a photo or an AI-made sprite sheet in, a buddy out.
 
 import { invoke } from "@tauri-apps/api/core";
-import { emitTo, listen } from "@tauri-apps/api/event";
+import { emit, emitTo, listen } from "@tauri-apps/api/event";
 import {
   EV_DELETED,
   EV_OUT,
@@ -655,7 +655,7 @@ async function saveEdit() {
   refreshButton();
   try {
     const pet = await invoke<StoredPet>("update_pet", { id: editing.id, meta, spritesBase64 });
-    await emitTo("stage", EV_UPDATED, pet);
+    await emit(EV_UPDATED, pet);
     stopEdit();
   } catch (err) {
     showError(`Couldn't save: ${err}`);
@@ -734,7 +734,7 @@ function card(pet: StoredPet): HTMLElement {
   toggle.textContent = isOut ? "Call home" : "Release";
   toggle.classList.toggle("out", isOut);
   toggle.addEventListener("click", () =>
-    out.has(pet.id) ? emitTo("stage", EV_SEND_HOME, pet.id) : emitTo("stage", EV_RELEASE, pet),
+    out.has(pet.id) ? emit(EV_SEND_HOME, pet.id) : emitTo("stage", EV_RELEASE, pet),
   );
   const del = document.createElement("button");
   del.className = "delete";
@@ -760,7 +760,7 @@ function card(pet: StoredPet): HTMLElement {
     }
     await invoke("delete_pet", { id: pet.id });
     if (editing?.id === pet.id) stopEdit();
-    await emitTo("stage", EV_DELETED, pet.id);
+    await emit(EV_DELETED, pet.id);
     await refreshGallery();
   });
   actions.append(toggle, del);
@@ -768,10 +768,13 @@ function card(pet: StoredPet): HTMLElement {
   return el;
 }
 
-listen<string[]>(EV_OUT, (e) => {
-  out = new Set(e.payload);
+// Each display's stage reports who's on it; a buddy is out if any has it.
+const outByStage = new Map<string, string[]>();
+listen<{ stage: string; ids: string[] }>(EV_OUT, (e) => {
+  outByStage.set(e.payload.stage, e.payload.ids);
+  out = new Set([...outByStage.values()].flat());
   refreshGallery();
 });
 
 refreshGallery();
-emitTo("stage", EV_WHO_IS_OUT);
+emit(EV_WHO_IS_OUT);

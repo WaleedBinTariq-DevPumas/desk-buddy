@@ -39,4 +39,4 @@ export const EV_SEND_HOME = "send-home"; // studio -> stage: pet id
 export const EV_DELETED = "pet-deleted"; // studio -> stage: pet id
 export const EV_UPDATED = "pet-updated"; // studio -> stage: StoredPet with new settings
 export const EV_WHO_IS_OUT = "who-is-out"; // studio -> stage
-export const EV_OUT = "pets-out"; // stage -> studio: pet ids on screen
+export const EV_OUT = "pets-out"; // stage -> studio: { stage: window label, ids on that display }

@@ -13,8 +13,18 @@ export interface Personality {
   speed: number;
 }
 
-import { GROUND_ID, ground, surfaces, type Platform, type World } from "./world";
+import { GROUND_ID, door, ground, surfaces, type Platform, type World } from "./world";
 import { drawPick, frameAt, type AnimName, type FramePick, type Sprite } from "../shared/sprites";
+
+/** A buddy's motion, handed from one display's stage to the next. */
+export interface Carry {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  dir: 1 | -1;
+  walking: boolean;
+}
 
 export interface Rect {
   x: number;
@@ -173,6 +183,37 @@ export class Pet {
     this.setMood("fall");
   }
 
+  // ── Moving to another display ────────────────────────────────────────────
+
+  /** What another stage needs to carry on where this one left off. */
+  carry(): Carry {
+    return { x: this.x, y: this.y, vx: this.vx, vy: this.vy, dir: this.dir, walking: this.onGround && this.mood === "walk" };
+  }
+
+  /** Arrive from another display (x, y already in this stage's pixels). */
+  resume(c: Carry, world: World) {
+    this.x = c.x;
+    this.y = c.y;
+    this.dir = c.dir;
+    this.vx = c.vx;
+    this.vy = c.vy;
+    if (c.walking && Math.abs(c.y - world.groundY) < 2) {
+      // Same floor height: keep walking in.
+      this.y = world.groundY;
+      this.onGround = true;
+      this.supportId = GROUND_ID;
+      this.walkOff = false;
+      this.setMood("walk");
+      this.moodLength = Math.max(this.moodLength, 2.5); // get clear of the edge
+    } else {
+      // A different floor height (or thrown across): fall or land here.
+      if (c.walking) this.vx = c.dir * this.personality.speed;
+      this.y = Math.min(c.y, world.groundY);
+      this.onGround = false;
+      this.setMood("fall");
+    }
+  }
+
   // ── Simulation ───────────────────────────────────────────────────────────
 
   update(dt: number, world: World) {
@@ -208,13 +249,13 @@ export class Pet {
     this.squashTarget = clamp(Math.abs(this.vy) / 4000, 0, 0.22);
     this.tilt += (clamp(this.vx * 0.0002, -0.35, 0.35) - this.tilt) * 0.15;
 
-    // Walls bounce.
+    // Walls bounce, except where another display touches this edge.
     const half = this.width / 2;
-    if (this.x < half) {
+    if (this.x < half && !door(world, -1, this.y)) {
       this.x = half;
       this.vx = Math.abs(this.vx) * 0.5;
       this.kick(-0.15);
-    } else if (this.x > world.width - half) {
+    } else if (this.x > world.width - half && !door(world, 1, this.y)) {
       this.x = world.width - half;
       this.vx = -Math.abs(this.vx) * 0.5;
       this.kick(-0.15);
@@ -273,9 +314,12 @@ export class Pet {
         this.x += this.dir * this.personality.speed * dt;
         this.walked += this.personality.speed * dt;
         const onWindow = support.id !== GROUND_ID;
-        // On a window, walk until the centre reaches the edge; on the floor, the screen edge.
-        const lo = onWindow ? Math.max(support.x1, half) : half;
-        const hi = onWindow ? Math.min(support.x2, world.width - half) : world.width - half;
+        // On a window, walk until the centre reaches the edge; on the floor, the
+        // screen edge, unless another display is there to walk onto.
+        const lo = onWindow ? Math.max(support.x1, half) : door(world, -1, this.y) ? -Infinity : half;
+        const hi = onWindow
+          ? Math.min(support.x2, world.width - half)
+          : door(world, 1, this.y) ? Infinity : world.width - half;
         const offScreen = this.x < half || this.x > world.width - half;
         if (this.x < lo || this.x > hi) {
           if (onWindow && this.walkOff && !offScreen) break; // step off: we'll fall next frame

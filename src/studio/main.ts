@@ -81,7 +81,15 @@ function refreshButton() {
 
 // ── Loading a photo ──────────────────────────────────────────────────────────
 
+/** A name from a file name, unless it's a camera's "IMG_1234". */
+function guessName(file: File) {
+  if (nameInput.value) return;
+  const base = file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim();
+  nameInput.value = /^(img|image|photo|screenshot|dsc|pxl)\b/i.test(base) ? "" : base.slice(0, 24);
+}
+
 async function loadFile(file: File) {
+  if (busy) return;
   if (editing) stopEdit(); // a new picture means a new buddy
   const isImage = file.type.startsWith("image/") || /\.(heic|heif|png|jpe?g|gif|webp|bmp|tiff?)$/i.test(file.name);
   if (!isImage) {
@@ -109,10 +117,7 @@ async function loadFile(file: File) {
   preview.classList.remove("flipped");
   // Already transparent (a sticker or PNG cut-out)? No need to remove anything.
   removeBg.checked = !hasTransparency(source);
-  if (!nameInput.value) {
-    const base = file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim();
-    nameInput.value = /^(img|image|photo|screenshot|dsc|pxl)\b/i.test(base) ? "" : base.slice(0, 24);
-  }
+  guessName(file);
   await render();
 }
 
@@ -285,6 +290,114 @@ copyBtn.addEventListener("click", async () => {
     showError("Couldn't copy. Open “Show prompt” and copy it from there.");
   }
 });
+
+// ── One click: OpenAI draws the sheet, with the user's own key ───────────────
+
+const keyForm = $<HTMLDivElement>("key-form");
+const drawForm = $<HTMLDivElement>("draw-form");
+const apiKey = $<HTMLInputElement>("api-key");
+const saveKeyBtn = $<HTMLButtonElement>("save-key");
+const qualitySel = $<HTMLSelectElement>("quality");
+const aiPhoto = $<HTMLInputElement>("ai-photo");
+
+async function refreshKey() {
+  const has = await invoke<boolean>("has_api_key").catch(() => false);
+  keyForm.hidden = has;
+  drawForm.hidden = !has;
+}
+refreshKey();
+
+async function saveKey() {
+  if (!apiKey.value.trim() || saveKeyBtn.disabled) return;
+  saveKeyBtn.disabled = true;
+  saveKeyBtn.textContent = "Checking…";
+  showError(null);
+  try {
+    await invoke("set_api_key", { key: apiKey.value });
+    apiKey.value = "";
+    await refreshKey();
+  } catch (e) {
+    showError(String(e));
+  } finally {
+    saveKeyBtn.disabled = false;
+    saveKeyBtn.textContent = "Save key";
+  }
+}
+saveKeyBtn.addEventListener("click", saveKey);
+apiKey.addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    saveKey();
+  }
+});
+$<HTMLButtonElement>("get-key").addEventListener("click", () => invoke("open_key_page"));
+$<HTMLButtonElement>("forget-key").addEventListener("click", async () => {
+  await invoke("forget_api_key").catch((e) => showError(String(e)));
+  await refreshKey();
+});
+$<HTMLButtonElement>("draw-photo").addEventListener("click", () => aiPhoto.click());
+aiPhoto.addEventListener("change", () => {
+  const file = aiPhoto.files?.[0];
+  aiPhoto.value = "";
+  if (file) drawFromPhoto(file);
+});
+
+async function drawFromPhoto(file: File) {
+  if (busy) return;
+  if (editing) stopEdit();
+  showError(null);
+  let photo: string;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const k = Math.min(1, 1024 / Math.max(bitmap.width, bitmap.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bitmap.width * k);
+    c.height = Math.round(bitmap.height * k);
+    const ctx = c.getContext("2d")!;
+    ctx.fillStyle = "#fff"; // transparent PNGs become JPEG-safe
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(bitmap, 0, 0, c.width, c.height);
+    bitmap.close();
+    photo = c.toDataURL("image/jpeg", 0.92).split(",")[1];
+  } catch (e) {
+    log("[studio] couldn't decode", file.name, e);
+    showError("Couldn't open that image. Try a PNG, JPEG or HEIC.");
+    return;
+  }
+  guessName(file);
+  busy = true;
+  refreshButton();
+  aiEmpty.hidden = true;
+  const started = performance.now();
+  const tick = () => {
+    const s = Math.round((performance.now() - started) / 1000);
+    showStatus(`Drawing your sprite sheet… ${s}s (usually 1–2 minutes)`, Math.min(0.95, s / 100));
+  };
+  tick();
+  const timer = setInterval(tick, 500);
+  let sheet: ImageBitmap | null = null;
+  try {
+    const png = await invoke<string>("draw_sheet", {
+      photoBase64: photo,
+      mime: "image/jpeg",
+      prompt: AI_PROMPT,
+      quality: qualitySel.value,
+    });
+    sheet = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+  } catch (e) {
+    showError(String(e));
+  } finally {
+    clearInterval(timer);
+    showStatus(null);
+    busy = false;
+  }
+  if (sheet) {
+    loadSheet(sheet);
+    sheet.close();
+  }
+  if (!sliced) aiEmpty.hidden = false;
+  refreshButton();
+}
 
 function loadSheet(bitmap: ImageBitmap) {
   sliced = sliceSheet(bitmap);

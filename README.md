@@ -24,12 +24,12 @@
 ## Features
 
 - **Any photo becomes a buddy.** The background is removed automatically, on your computer.
-- **Or go full animation.** Copy the Studio's prompt into ChatGPT or Gemini with your photo, drop in the sprite sheet it draws, and your buddy really walks, sleeps curled up and cheers when you pet it.
+- **Or go full animation.** Add your own OpenAI key and Desk Buddy draws a sprite sheet from your photo in one click. Or copy the Studio's prompt into ChatGPT or Gemini for free and drop in what it draws. Either way your buddy really walks, sleeps curled up and cheers when you pet it.
 - **It feels alive.** Buddies walk, sit, nap (with little Zzz), hop around and squash when they land.
 - **It lives on your windows.** Buddies jump onto the tops of open windows, ride along when you move them, and fall when you close them.
 - **Pick it up and throw it.** Click to pet it, drag to carry it, let go mid-swing to throw it.
 - **Stays out of your way.** Clicks pass straight through to your apps everywhere except the buddy itself.
-- **Private.** No account, no servers. Your photos never leave your Mac.
+- **Private.** No account, no servers. Your photos never leave your Mac, unless you choose one-click sprite sheets, which send that one photo to OpenAI.
 
 ## Install
 
@@ -50,6 +50,10 @@ Desk Buddy lives in the menu bar (the paw icon).
 - **From an AI sprite sheet** (second tab in the Studio): click **Copy prompt**, paste it into ChatGPT, Gemini or any image AI
   together with a photo, then drop the picture it makes into the Studio. Desk Buddy cuts out every frame, lines them up,
   and guesses which row is which action (you can change it). Then release it as usual.
+  **One click instead:** paste your [OpenAI API key](https://platform.openai.com/api-keys) into the same tab once
+  (it's kept in your Mac's Keychain), click **Choose a photo…**, and wait a minute or two. Each sheet costs about
+  $0.04 (or $0.17 at Best) on your own OpenAI account. New OpenAI accounts may need to verify their organization
+  before image models work.
 - **Wake Everyone Up**, **Hide Buddies** and **Send Buddies Home** do what they say.
 - **Move to Next Display** moves your buddies to your other screen, and remembers it next time.
 - **Start at Login** brings your buddies back every time you turn on your Mac.
@@ -91,7 +95,7 @@ npm run tauri build   # build the .app and .dmg
 - [ ] Windows support
 - [ ] Buddies on every monitor
 - [ ] Share buddies with friends (import / export)
-- [ ] One-click AI sprite sheets with your own API key
+- [x] One-click AI sprite sheets with your own API key
 
 Ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 

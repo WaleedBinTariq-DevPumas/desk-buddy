@@ -215,3 +215,14 @@ input[type="range"] { accent-color: var(--accent); }
 .card .delete { flex: 0 0 28px; padding: 0; color: var(--muted); }
 .card .delete:hover, .card.confirming .delete { color: var(--danger); border-color: var(--danger); }
 .card.confirming .toggle { color: var(--danger); border-color: transparent; pointer-events: none; }
+
+/* One-click sprite sheets (AI tab) */
+.oneclick { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; margin-bottom: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+.key-form, .draw-form { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.key-row { display: flex; gap: 8px; width: 100%; align-items: center; }
+.key-row input { flex: 1; min-width: 0; padding: 6px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: inherit; font: 13px ui-monospace, monospace; }
+.key-row select { padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: inherit; font: inherit; font-size: 13px; }
+.key-row .ghost { align-self: auto; }
+.primary.small { margin-top: 0; padding: 7px 16px; font-size: 13px; }
+.small-link { font-size: 12px; }
+.ai-empty .or { text-align: center; margin: 10px 0; font-size: 12px; }

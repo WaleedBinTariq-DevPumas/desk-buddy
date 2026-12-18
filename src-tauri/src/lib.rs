@@ -6,6 +6,7 @@
 //! buddy (or a buddy is being dragged), so you can grab buddies without the
 //! overlay ever blocking your desktop.
 
+mod ai;
 mod cursor;
 mod cutout;
 mod display;
@@ -55,7 +56,12 @@ pub fn run() {
             store::update_pet,
             store::delete_pet,
             studio::open_studio,
-            cutout::remove_background
+            cutout::remove_background,
+            ai::set_api_key,
+            ai::has_api_key,
+            ai::forget_api_key,
+            ai::draw_sheet,
+            ai::open_key_page
         ])
         .setup(move |app| {
             // Menu bar app: no Dock icon.

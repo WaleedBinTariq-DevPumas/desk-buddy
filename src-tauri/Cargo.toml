@@ -23,6 +23,7 @@ ort = "=2.0.0-rc.15"
 image = { version = "0.25", default-features = false, features = ["png"] }
 ureq = "3"
 tauri-plugin-autostart = "2"
+keyring = { version = "3", features = ["apple-native", "windows-native"] }
 
 [profile.release]
 codegen-units = 1

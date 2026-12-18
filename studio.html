@@ -33,6 +33,29 @@
             <p class="muted">Your pet, a plant, a mug, anything.<br />Or <button class="link browse" type="button">choose a file</button></p>
           </div>
           <div class="empty ai-empty" id="ai-empty" hidden>
+            <section class="oneclick">
+              <strong>Make it for me</strong>
+              <div id="key-form" class="key-form">
+                <span class="muted">Uses your own OpenAI key. It stays in your Mac's Keychain and is only sent to OpenAI.</span>
+                <div class="key-row">
+                  <input type="password" id="api-key" placeholder="sk-…" autocomplete="off" spellcheck="false" />
+                  <button type="button" class="ghost" id="save-key">Save key</button>
+                </div>
+                <button type="button" class="link small-link" id="get-key">Get a key →</button>
+              </div>
+              <div id="draw-form" class="draw-form" hidden>
+                <div class="key-row">
+                  <button type="button" class="primary small" id="draw-photo">Choose a photo…</button>
+                  <select id="quality">
+                    <option value="medium">Good · about $0.04</option>
+                    <option value="high">Best · about $0.17</option>
+                  </select>
+                </div>
+                <span class="muted">Takes a minute or two. Charged to your OpenAI account. <button type="button" class="link" id="forget-key">Remove key</button></span>
+              </div>
+              <input type="file" id="ai-photo" accept="image/*,.heic,.heif" hidden />
+            </section>
+            <p class="or muted">or do it yourself, free</p>
             <ol>
               <li>
                 <strong>Copy the prompt</strong>

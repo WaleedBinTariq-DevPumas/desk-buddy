@@ -15,6 +15,8 @@
   <a href="#how-it-works">How it works</a>
   ·
   <a href="CONTRIBUTING.md">Contribute</a>
+  ·
+  <a href="https://buymeacoffee.com/w_b_t">Buy me a coffee ☕</a>
 </p>
 
 <p align="center">
@@ -101,6 +103,11 @@ npm run tauri build   # build the .app and .dmg
 - [x] One-click AI sprite sheets with your own API key
 
 Ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Support
+
+Desk Buddy is free and always will be: no ads, no accounts, no tracking. If it made you smile, you can
+[buy me a coffee ☕](https://buymeacoffee.com/w_b_t). It helps me keep building it.
 
 ## Credits
 

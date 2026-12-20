@@ -35,3 +35,5 @@ jobs:
             The app isn't signed by Apple. On first launch macOS will block it:
             open **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
             See the [README](https://github.com/${{ github.repository }}#install) for details.
+
+            Desk Buddy is free. If it made you smile, you can [buy me a coffee ☕](https://buymeacoffee.com/w_b_t).

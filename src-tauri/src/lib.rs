@@ -10,6 +10,7 @@ mod ai;
 mod cursor;
 mod cutout;
 mod display;
+mod links;
 mod store;
 mod studio;
 mod tray;
@@ -64,7 +65,7 @@ pub fn run() {
             ai::has_api_key,
             ai::forget_api_key,
             ai::draw_sheet,
-            ai::open_key_page
+            links::open_link
         ])
         .setup(move |app| {
             // Menu bar app: no Dock icon.

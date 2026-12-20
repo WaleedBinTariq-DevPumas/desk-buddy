@@ -16,6 +16,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     app.manage(crate::display::NextItem(next.clone()));
     let login_on = app.autolaunch().is_enabled().unwrap_or(false);
     let login = CheckMenuItem::with_id(app, "login", "Start at Login", true, login_on, None::<&str>)?;
+    let coffee = MenuItem::with_id(app, "coffee", "Buy Me a Coffee ☕", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Quit Desk Buddy", true, Some("CmdOrCtrl+Q"))?;
     let menu = Menu::with_items(
         app,
@@ -29,6 +30,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
             &PredefinedMenuItem::separator(app)?,
             &login,
             &PredefinedMenuItem::separator(app)?,
+            &coffee,
             &quit,
         ],
     )?;
@@ -61,6 +63,9 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
                 let on = launcher.is_enabled().unwrap_or(false);
                 let _ = if on { launcher.disable() } else { launcher.enable() };
                 let _ = login_item.set_checked(launcher.is_enabled().unwrap_or(!on));
+            }
+            "coffee" => {
+                let _ = crate::links::open(crate::links::COFFEE);
             }
             "quit" => app.exit(0),
             _ => {}

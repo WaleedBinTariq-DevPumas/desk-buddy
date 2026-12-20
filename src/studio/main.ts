@@ -331,7 +331,8 @@ apiKey.addEventListener("keydown", (e) => {
     saveKey();
   }
 });
-$<HTMLButtonElement>("get-key").addEventListener("click", () => invoke("open_key_page"));
+$<HTMLButtonElement>("coffee").addEventListener("click", () => invoke("open_link", { name: "coffee" }));
+$<HTMLButtonElement>("get-key").addEventListener("click", () => invoke("open_link", { name: "openai-keys" }));
 $<HTMLButtonElement>("forget-key").addEventListener("click", async () => {
   await invoke("forget_api_key").catch((e) => showError(String(e)));
   await refreshKey();

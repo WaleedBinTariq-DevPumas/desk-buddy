@@ -229,3 +229,5 @@ input[type="range"] { accent-color: var(--accent); }
 .small-link { font-size: 12px; }
 .ai-empty .or { text-align: center; margin: 10px 0; font-size: 12px; }
 .small-hint { font-size: 11px; margin-top: 10px !important; }
+.coffee { margin-top: -6px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, #ffdd00 22%, var(--panel)); color: inherit; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.coffee:hover { border-color: #e5c600; }

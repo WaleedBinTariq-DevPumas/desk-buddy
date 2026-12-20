@@ -136,15 +136,3 @@ pub async fn draw_sheet(photo_base64: String, mime: String, prompt: String, qual
     .map_err(|e| e.to_string())?
 }
 
-/// Opens OpenAI's API key page in the browser (the only page we ever open).
-#[tauri::command]
-pub fn open_key_page() -> Result<(), String> {
-    const URL: &str = "https://platform.openai.com/api-keys";
-    #[cfg(target_os = "macos")]
-    let result = std::process::Command::new("open").arg(URL).spawn();
-    #[cfg(target_os = "windows")]
-    let result = std::process::Command::new("explorer").arg(URL).spawn();
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    let result = std::process::Command::new("xdg-open").arg(URL).spawn();
-    result.map(|_| ()).map_err(|e| e.to_string())
-}

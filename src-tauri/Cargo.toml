@@ -1,6 +1,6 @@
 [package]
 name = "desk-buddy"
-version = "1.0.0"
+version = "1.0.1"
 description = "Upload anything and it comes alive on your desktop."
 authors = ["Desk Buddy contributors"]
 license = "MIT"
